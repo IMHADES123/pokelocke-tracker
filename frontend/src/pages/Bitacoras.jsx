@@ -9,7 +9,7 @@ import EvolveForm from '../components/EvolveForm';
 import PokemonList from '../components/PokemonList';
 import LivesBadge from '../components/LivesBadge';
 
-const MAX_LOGS = 5;
+const MAX_LOGS = 5; // bitácoras en curso por entrenador
 
 export default function Bitacoras() {
   const [logs, setLogs] = useState([]);
@@ -37,7 +37,10 @@ export default function Bitacoras() {
 
   // Bitácoras de lockes en curso (cuentan para el límite)
   const activeLogs = logs.filter((l) => l.locke_status === 'en_curso');
-  const activeCount = activeLogs.length;
+  const perTrainer = activeLogs.reduce((acc, l) => {
+    acc[l.trainer] = (acc[l.trainer] || 0) + 1;
+    return acc;
+  }, {});
 
   const toggle = (id) => {
     if (openLog?.id === id) setOpenLog(null);
@@ -65,9 +68,10 @@ export default function Bitacoras() {
   };
 
   const finishLocke = async (l, status) => {
+    const both = l.trainer2 ? ' Es un locke de dos entrenadores: se cierra para los dos.' : '';
     const msg = status === 'ganado'
-      ? `¿Marcar "${l.locke_name}" como GANADO? La bitácora pasará al Historial.`
-      : `¿Marcar "${l.locke_name}" como PERDIDO? La bitácora pasará al Historial.`;
+      ? `¿Marcar "${l.locke_name}" como GANADO? La bitácora pasará al Historial.${both}`
+      : `¿Marcar "${l.locke_name}" como PERDIDO? La bitácora pasará al Historial.${both}`;
     if (!window.confirm(msg)) return;
     try {
       await api.setLockeStatus(l.locke_id, status);
@@ -156,11 +160,12 @@ export default function Bitacoras() {
         <div className="admin-title">
           <h2>
             Bitácoras de puntuación{' '}
-            <span className="muted">({activeCount}/{MAX_LOGS} en curso)</span>
+            <span className="muted">
+              ({Object.entries(perTrainer).map(([t, n]) => `${t} ${n}/${MAX_LOGS}`).join(' · ') || `0/${MAX_LOGS}`} en curso)
+            </span>
           </h2>
           <button
             className="btn-primary"
-            disabled={activeCount >= MAX_LOGS}
             onClick={() => { loadActiveLockes(); setLogModal(true); }}
           >
             + Nueva bitácora
@@ -230,7 +235,7 @@ export default function Bitacoras() {
 
       {logModal && (
         <Modal title="Nueva bitácora" onClose={() => setLogModal(false)}>
-          <ScoreLogForm lockes={activeLockes} onSave={saveLog} onCancel={() => setLogModal(false)} />
+          <ScoreLogForm lockes={activeLockes} logs={logs} onSave={saveLog} onCancel={() => setLogModal(false)} />
         </Modal>
       )}
 

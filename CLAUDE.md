@@ -23,7 +23,7 @@ frontend/  React 19 + Vite 8 + React Router 7 (ESM). Lint: oxlint. Despliegue: V
   src/components/*.jsx    Formularios, tarjetas, modal, navbar
 database/  SQL sueltos que se aplican a mano, en este orden:
   schema.sql → seed.sql → scores.sql → legends.sql → legends_v2.sql → trainers_v3.sql
-  → megalocke_v4.sql → lives_v5.sql → indexes.sql
+  → megalocke_v4.sql → lives_v5.sql → indexes.sql → duallocke_v6.sql
 ```
 
 Comandos: `cd backend && npm run dev` (nodemon, puerto 4000) · `cd frontend && npm run dev` · `npm run lint`.
@@ -43,12 +43,13 @@ queda abierta (modo local). En producción el frontend muestra un "Gate" pidiend
 
 ## Modelo de datos
 
-- Catálogos: `locke_types` (name, `uses_lives`), `pokemon_types` (18, con color), `natures` (25).
+- Catálogos: `locke_types` (name, `uses_lives` = usa series, `max_logs` = 1 o 2 bitácoras), `pokemon_types` (18, con color), `natures` (25).
 - `lockes`: name, locke_type_id, game, status (`en_curso` | `ganado` | `perdido`), difficulty, rules,
-  `trainer` (texto, default 'Hades'), `series_id` → locke_series, `start_lives` (vidas propias).
-- `champions` (Hall de la Fama, máx. 6 por locke — validado solo en frontend): datos del Pokémon,
+  `trainer` (texto, default 'Hades'), `trainer2` (solo Duallocke), `series_id` → locke_series,
+  `start_lives` (vidas propias; en Duallocke, las de cada entrenador).
+- `champions` (Hall de la Fama, máx. 6 por entrenador y locke, validado en backend): `trainer`, datos del Pokémon,
   habilidad, naturaleza, resumen, shiny, `evo_line`. Cascade al borrar el locke.
-- `score_logs` (bitácora de un locke) → `score_pokemon`: kills, assists, mvps, is_dead, died_at, shiny, evo_line.
+- `score_logs` (bitácora de un locke, con su `trainer`; único por `(locke_id, lower(trainer))`) → `score_pokemon`: kills, assists, mvps, is_dead, died_at, shiny, evo_line.
 - `legends`: ficha manual (nickname, trainer, evo_line, gender, image_url, extra_points, extra_notes).
   Se une a lo demás **por texto**: `lower(trainer) + evo_line + lower(nickname)`, sin FK.
 - `locke_series`: serie Megalocke (start_lives, bonus_lives, bonus_if_deaths_under, trainer, locke_type_id).
@@ -57,19 +58,25 @@ queda abierta (modo local). En producción el frontend muestra un "Gate" pidiend
 
 - **Score** de un Pokémon en bitácora (calculado, no guardado): `kills + assists*0.5 + mvps*3`
   (constante `SCORE_SQL` en scoresController; también repetida en getLog y legendsController).
-- **Bitácoras**: solo para lockes `en_curso`. Regla de negocio: **un locke = una sola bitácora**
-  (otra partida del mismo juego es otro locke, p. ej. "Rojo Fuego Nuzlocke 2"); hoy el código no lo impide.
-  Límite: 5 bitácoras en curso **por entrenador** (hoy el código lo aplica global, pendiente de corregir).
+- **Bitácoras**: solo para lockes `en_curso`. **Un locke = una bitácora por entrenador** (otra partida del
+  mismo juego es otro locke, p. ej. "Rojo Fuego Nuzlocke 2"). Límite: 5 bitácoras en curso **por entrenador**.
+- **Duallocke** (`max_logs = 2`): lo juegan dos entrenadores (`trainer` y `trainer2`, distintos). Cada uno
+  tiene su bitácora, sus vidas (`start_lives − sus muertes`, opcional) y su Hall de la Fama de 6.
+  Ganar/perder el locke lo cierra para los dos. Renombrar un entrenador del locke actualiza sus bitácoras y campeones.
+- El **entrenador** de un Pokémon (para Leyendas) es el de su bitácora (`score_logs.trainer`) o su campeón
+  (`champions.trainer`), no el del locke.
   Cerrar el locke (Se ganó / Se perdió) la manda al Historial (solo lectura).
 - **Leyendas** (`GET /api/legends`, calculado al vuelo), agrupando por entrenador + línea evolutiva + apodo:
   - 1 punto por cada 100 de score acumulado en todas sus bitácoras (floor).
   - +2 por cada locke distinto donde fue shiny.
-  - Campeón de un locke **ganado**: posición 1→6 puntos … 6→1 punto (posición = orden de id dentro del locke).
+  - Campeón de un locke **ganado**: posición 1→6 puntos … 6→1 punto (posición = orden de id dentro del
+    Hall de ese entrenador en ese locke).
   - + extra_points manuales. Aparece si total ≥ 1 o si tiene ficha manual. Orden: total, luego score.
 - **Vidas**: muertes = Pokémon `is_dead` en bitácoras del locke.
   - Megalocke con serie: `start_lives − muertes de todos sus lockes + bonus`; bonus = bonus_lives por cada
     locke ganado con muertes < bonus_if_deaths_under.
   - Hardlocke (siempre) / Randomlocke (opcional): vidas propias `start_lives − muertes`.
+  - Duallocke (opcional): por entrenador. Las filas de locke traen `series` (entrenador 1) y `series2` (entrenador 2).
   - El frontend decide qué selector mostrar por **nombre** del tipo ('megalocke', 'hardlocke', 'randomlocke').
 - **Línea evolutiva**: el backend la calcula al crear/editar Pokémon; si PokéAPI no responde devuelve 503
   y no guarda. Evolucionar (`PATCH /scores/pokemon/:pid/evolve`) cambia especie/imagen/tipos pero no la línea.
@@ -100,5 +107,5 @@ queda abierta (modo local). En producción el frontend muestra un "Gate" pidiend
   (lo exige el `ON CONFLICT` de createLegend) y el de duplicados en `score_pokemon`. `legends_v2.sql` crea uno
   único solo por `lower(nickname)` que choca con leyendas de distinto entrenador.
 - Sin manejador de errores global ni tabla de migraciones; sin tests; entrenador como texto libre
-  (default 'Hades' en lockes, 'Yo' en leyendas); se permiten varias bitácoras por locke;
-  límite de bitácoras global en vez de por entrenador.
+  (default 'Hades' en lockes, 'Yo' en leyendas).
+- El frontend todavía decide Megalocke/Hardlocke/Randomlocke por nombre del tipo (Duallocke ya usa `max_logs`).

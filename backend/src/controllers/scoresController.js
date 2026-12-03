@@ -16,8 +16,8 @@ const NO_LINE = {
 // ---------- Bitácoras ----------
 exports.getLogs = async (req, res) => {
   const { rows } = await pool.query(`
-    SELECT s.*, l.name AS locke_name, l.trainer, l.status AS locke_status,
-      l.series_id, l.start_lives,
+    SELECT s.*, l.name AS locke_name, l.trainer AS locke_trainer, l.trainer2,
+      l.status AS locke_status, l.series_id, l.start_lives,
       (SELECT COUNT(*) FROM score_pokemon p WHERE p.log_id = s.id)::int AS total,
       (SELECT COUNT(*) FROM score_pokemon p WHERE p.log_id = s.id AND p.is_dead)::int AS dead
     FROM score_logs s
@@ -28,7 +28,7 @@ exports.getLogs = async (req, res) => {
 
 exports.getLog = async (req, res) => {
   const log = await pool.query(`
-    SELECT s.*, l.name AS locke_name, l.status AS locke_status, l.trainer
+    SELECT s.*, l.name AS locke_name, l.status AS locke_status, l.trainer2
     FROM score_logs s JOIN lockes l ON l.id = s.locke_id
     WHERE s.id = $1`, [req.params.id]);
   if (!log.rows.length) return res.status(404).json({ error: 'No encontrada' });
@@ -46,24 +46,46 @@ exports.getLog = async (req, res) => {
   res.json({ ...log.rows[0], pokemon: pokemon.rows });
 };
 
+const low = (t) => (t || '').trim().toLowerCase();
+
+// Una bitácora por entrenador en cada locke. Los lockes normales solo tienen la del
+// entrenador del locke; el Duallocke (max_logs = 2) admite una para cada uno de sus dos entrenadores.
 exports.createLog = async (req, res) => {
   const { locke_id, name } = req.body;
-  const locke = await pool.query('SELECT name, status FROM lockes WHERE id = $1', [locke_id]);
+  const locke = await pool.query(`
+    SELECT l.name, l.status, l.trainer, l.trainer2, COALESCE(lt.max_logs, 1) AS max_logs
+    FROM lockes l LEFT JOIN locke_types lt ON lt.id = l.locke_type_id
+    WHERE l.id = $1`, [locke_id]);
   if (!locke.rows.length) return res.status(400).json({ error: 'Locke no válido' });
-  if (locke.rows[0].status !== 'en_curso')
+  const l = locke.rows[0];
+  if (l.status !== 'en_curso')
     return res.status(400).json({ error: 'Solo puedes crear bitácoras de lockes en curso' });
+
+  const allowed = l.max_logs > 1 && l.trainer2 ? [l.trainer, l.trainer2] : [l.trainer];
+  const trainer = allowed.find((t) => low(t) === low(req.body.trainer || allowed[0]));
+  if (!trainer)
+    return res.status(400).json({ error: `En este locke solo juegan: ${allowed.join(' y ')}` });
 
   const count = await pool.query(`
     SELECT COUNT(*)::int AS n FROM score_logs s
-    JOIN lockes l ON l.id = s.locke_id WHERE l.status = 'en_curso'`);
+    JOIN lockes l ON l.id = s.locke_id
+    WHERE l.status = 'en_curso' AND lower(s.trainer) = lower($1)`, [trainer]);
   if (count.rows[0].n >= MAX_ACTIVE_LOGS)
-    return res.status(409).json({ error: `Máximo ${MAX_ACTIVE_LOGS} bitácoras de lockes en curso` });
+    return res.status(409).json({
+      error: `${trainer} ya tiene ${MAX_ACTIVE_LOGS} bitácoras de lockes en curso`,
+    });
 
-  const { rows } = await pool.query(
-    'INSERT INTO score_logs (locke_id, name) VALUES ($1, $2) RETURNING *',
-    [locke_id, (name && name.trim()) || locke.rows[0].name]
-  );
-  res.status(201).json(rows[0]);
+  try {
+    const { rows } = await pool.query(
+      'INSERT INTO score_logs (locke_id, name, trainer) VALUES ($1, $2, $3) RETURNING *',
+      [locke_id, (name && name.trim()) || (allowed.length > 1 ? `${l.name} (${trainer})` : l.name), trainer]
+    );
+    res.status(201).json(rows[0]);
+  } catch (err) {
+    if (err.code === '23505')
+      return res.status(409).json({ error: `${trainer} ya tiene una bitácora en este locke` });
+    throw err;
+  }
 };
 
 exports.deleteLog = async (req, res) => {

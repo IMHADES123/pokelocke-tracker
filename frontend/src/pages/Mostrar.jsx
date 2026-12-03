@@ -6,19 +6,30 @@ import ChampionCard from '../components/ChampionCard';
 
 function LockeSection({ locke }) {
   const [open, setOpen] = useState(false);
+  // En un Duallocke cada entrenador tiene su propio Hall de la Fama
+  const halls = [locke.trainer, locke.trainer2].filter(Boolean).map((t) => ({
+    trainer: t,
+    champions: locke.champions.filter(
+      (c) => (c.trainer || locke.trainer).toLowerCase() === t.toLowerCase()
+    ),
+  }));
 
   return (
     <section>
       <LockeHeader locke={locke} open={open} onToggle={() => setOpen(!open)} />
       {open && (
         <main className="content">
-          <h2>Hall de la Fama</h2>
-          <div className="grid">
-            {locke.champions.map((c) => <ChampionCard key={c.id} champion={c} />)}
-          </div>
-          {locke.champions.length === 0 && (
-            <p className="muted">Este locke aún no tiene campeones.</p>
-          )}
+          {halls.map(({ trainer, champions }) => (
+            <div key={trainer}>
+              <h2>{halls.length > 1 ? `Hall de la Fama de ${trainer}` : 'Hall de la Fama'}</h2>
+              <div className="grid">
+                {champions.map((c) => <ChampionCard key={c.id} champion={c} />)}
+              </div>
+              {champions.length === 0 && (
+                <p className="muted">Aún no hay campeones.</p>
+              )}
+            </div>
+          ))}
         </main>
       )}
     </section>

@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { fetchPokemonInfo } from '../pokeapi';
 
-export default function ChampionForm({ initial, pokemonTypes, natures, onSave, onCancel }) {
+export default function ChampionForm({
+  initial, pokemonTypes, natures, trainers = [], defaultTrainer, onSave, onCancel,
+}) {
   const [f, setF] = useState({
     nickname: initial?.nickname || '',
     species: initial?.species || '',
@@ -14,6 +16,7 @@ export default function ChampionForm({ initial, pokemonTypes, natures, onSave, o
     nature_id: initial?.nature_id || '',
     summary: initial?.summary || '',
     shiny: initial?.shiny || false,
+    trainer: initial?.trainer || defaultTrainer || trainers[0] || '',
   });
   const [msg, setMsg] = useState('');
   const [loading, setLoading] = useState(false);
@@ -71,6 +74,13 @@ export default function ChampionForm({ initial, pokemonTypes, natures, onSave, o
 
   return (
     <form className="form" onSubmit={submit}>
+      {trainers.length > 1 && (
+        <label>Hall de la Fama de
+          <select value={f.trainer} onChange={set('trainer')}>
+            {trainers.map((t) => <option key={t} value={t}>{t}</option>)}
+          </select>
+        </label>
+      )}
       <div className="form-row">
         <label>Nombre (apodo)
           <input value={f.nickname} onChange={set('nickname')} required placeholder="Fern" />
