@@ -1,0 +1,95 @@
+# PokéLocke Tracker — contexto del proyecto
+
+App web privada para que Miguel (entrenador "Hades") y su novia registren sus retos Locke de Pokémon
+(Nuzlocke, Hardlocke, Randomlocke, Ruletalocke, Megalocke…): partidas, Hall de la Fama, bitácoras de
+puntuación, vidas compartidas y un ranking histórico de "Leyendas". Todo el texto de la UI, comentarios
+y mensajes de error está en **español**; mantenlo así.
+
+## Stack y estructura
+
+```
+backend/   Node + Express 5 + pg (CommonJS). Entrada: src/app.js
+  src/config/db.js        Pool de Postgres (DATABASE_URL con SSL, o DB_HOST/DB_PORT/DB_USER/DB_PASSWORD/DB_NAME)
+  src/routes/*.js         Rutas finas → controladores
+  src/controllers/*.js    SQL escrito a mano con parámetros ($1…)
+  src/utils/evoLine.js    Línea evolutiva (primera etapa) vía PokéAPI, con caché en memoria y reintentos
+  src/utils/series.js     Cálculo de vidas (series Megalocke y vidas propias)
+  scripts/backfillLines.js Rellena evo_line de registros viejos
+frontend/  React 19 + Vite 8 + React Router 7 (ESM). Lint: oxlint. Despliegue: Vercel (vercel.json)
+  src/api.js              Cliente fetch; manda header x-access-key desde localStorage
+  src/pokeapi.js          Autocompletar (imagen normal/shiny, tipos, habilidad) y evoluciones
+  src/sections.js         Secciones del menú
+  src/pages/*.jsx         Mostrar, Administrar, Bitacoras, Historial, Leyendas, Series
+  src/components/*.jsx    Formularios, tarjetas, modal, navbar
+database/  SQL sueltos que se aplican a mano, en este orden:
+  schema.sql → seed.sql → scores.sql → legends.sql → legends_v2.sql → trainers_v3.sql
+  → megalocke_v4.sql → lives_v5.sql → indexes.sql
+```
+
+Comandos: `cd backend && npm run dev` (nodemon, puerto 4000) · `cd frontend && npm run dev` · `npm run lint`.
+Variables: backend `.env` (ver `.env.example`, más `ACCESS_KEY`, `FRONTEND_URL`, `DATABASE_URL`);
+frontend `VITE_API_URL=http://localhost:4000/api`. No hay tests.
+
+## Seguridad
+
+Una sola clave compartida: si `ACCESS_KEY` está definida, todo `/api` exige `x-access-key`. Sin ella la API
+queda abierta (modo local). En producción el frontend muestra un "Gate" pidiendo la clave; un 401 la borra y recarga.
+
+## Modelo de datos
+
+- Catálogos: `locke_types` (name, `uses_lives`), `pokemon_types` (18, con color), `natures` (25).
+- `lockes`: name, locke_type_id, game, status (`en_curso` | `ganado` | `perdido`), difficulty, rules,
+  `trainer` (texto, default 'Hades'), `series_id` → locke_series, `start_lives` (vidas propias).
+- `champions` (Hall de la Fama, máx. 6 por locke — validado solo en frontend): datos del Pokémon,
+  habilidad, naturaleza, resumen, shiny, `evo_line`. Cascade al borrar el locke.
+- `score_logs` (bitácora de un locke) → `score_pokemon`: kills, assists, mvps, is_dead, died_at, shiny, evo_line.
+- `legends`: ficha manual (nickname, trainer, evo_line, gender, image_url, extra_points, extra_notes).
+  Se une a lo demás **por texto**: `lower(trainer) + evo_line + lower(nickname)`, sin FK.
+- `locke_series`: serie Megalocke (start_lives, bonus_lives, bonus_if_deaths_under, trainer, locke_type_id).
+
+## Reglas de negocio
+
+- **Score** de un Pokémon en bitácora (calculado, no guardado): `kills + assists*0.5 + mvps*3`
+  (constante `SCORE_SQL` en scoresController; también repetida en getLog y legendsController).
+- **Bitácoras**: solo para lockes `en_curso`; máximo 5 bitácoras de lockes en curso (global, ambos entrenadores).
+  Cerrar el locke (Se ganó / Se perdió) la manda al Historial (solo lectura).
+- **Leyendas** (`GET /api/legends`, calculado al vuelo), agrupando por entrenador + línea evolutiva + apodo:
+  - 1 punto por cada 100 de score acumulado en todas sus bitácoras (floor).
+  - +2 por cada locke distinto donde fue shiny.
+  - Campeón de un locke **ganado**: posición 1→6 puntos … 6→1 punto (posición = orden de id dentro del locke).
+  - + extra_points manuales. Aparece si total ≥ 1 o si tiene ficha manual. Orden: total, luego score.
+- **Vidas**: muertes = Pokémon `is_dead` en bitácoras del locke.
+  - Megalocke con serie: `start_lives − muertes de todos sus lockes + bonus`; bonus = bonus_lives por cada
+    locke ganado con muertes < bonus_if_deaths_under.
+  - Hardlocke (siempre) / Randomlocke (opcional): vidas propias `start_lives − muertes`.
+  - El frontend decide qué selector mostrar por **nombre** del tipo ('megalocke', 'hardlocke', 'randomlocke').
+- **Línea evolutiva**: el backend la calcula al crear/editar Pokémon; si PokéAPI no responde devuelve 503
+  y no guarda. Evolucionar (`PATCH /scores/pokemon/:pid/evolve`) cambia especie/imagen/tipos pero no la línea.
+- Especies se escriben **en inglés** (como en PokéAPI).
+
+## API (todas bajo /api)
+
+- `catalogs`: GET pokemon-types, natures, locke-types · POST locke-types
+- `lockes`: GET / · GET /full?type_id= · GET /:id · POST / · PUT /:id · PATCH /:id/status · DELETE /:id ·
+  POST/PUT/DELETE /:id/champions[/:championId]
+- `scores`: GET/POST /logs · GET/DELETE /logs/:id · POST /logs/:id/pokemon · PUT /pokemon/:pid ·
+  PATCH /pokemon/:pid/stat {field, delta} · PATCH /pokemon/:pid/dead {is_dead} · PATCH /pokemon/:pid/evolve ·
+  DELETE /pokemon/:pid
+- `legends`: GET / · GET /sources · POST / (upsert por clave) · PUT /:id · DELETE /:id
+- `series`: GET / · POST / · PUT /:id · DELETE /:id
+
+## Convenciones
+
+- Controladores `async` sin try/catch salvo para mapear `23505` (duplicado) a 409; Express 5 propaga los
+  rechazos. Errores al cliente como `{ error: 'mensaje en español' }`.
+- Campos de stats en SQL dinámico solo desde lista blanca (`STAT_FIELDS`).
+- Frontend: estado local con useState, sin librería de estado; páginas cargan con `api.*` y muestran `error`.
+- Confirmaciones destructivas con `window.confirm`.
+
+## Pendientes conocidos (ver plan de mejora)
+
+- Faltan en `database/` los índices únicos que el código usa: `legends (lower(trainer), evo_line, lower(nickname))`
+  (lo exige el `ON CONFLICT` de createLegend) y el de duplicados en `score_pokemon`. `legends_v2.sql` crea uno
+  único solo por `lower(nickname)` que choca con leyendas de distinto entrenador.
+- Sin manejador de errores global ni tabla de migraciones; sin tests; entrenador como texto libre
+  (default 'Hades' en lockes, 'Yo' en leyendas); se permiten varias bitácoras por locke.
