@@ -30,6 +30,12 @@ Comandos: `cd backend && npm run dev` (nodemon, puerto 4000) · `cd frontend && 
 Variables: backend `.env` (ver `.env.example`, más `ACCESS_KEY`, `FRONTEND_URL`, `DATABASE_URL`);
 frontend `VITE_API_URL=http://localhost:4000/api`. No hay tests.
 
+## Despliegue
+
+GitHub (`main`) es la fuente de verdad: cada push despliega el frontend en Vercel y el backend en Render.
+La base de datos Postgres está hospedada (servicio por confirmar) y algunos índices se crearon directo en
+ella, no en `database/`.
+
 ## Seguridad
 
 Una sola clave compartida: si `ACCESS_KEY` está definida, todo `/api` exige `x-access-key`. Sin ella la API
@@ -51,7 +57,9 @@ queda abierta (modo local). En producción el frontend muestra un "Gate" pidiend
 
 - **Score** de un Pokémon en bitácora (calculado, no guardado): `kills + assists*0.5 + mvps*3`
   (constante `SCORE_SQL` en scoresController; también repetida en getLog y legendsController).
-- **Bitácoras**: solo para lockes `en_curso`; máximo 5 bitácoras de lockes en curso (global, ambos entrenadores).
+- **Bitácoras**: solo para lockes `en_curso`. Regla de negocio: **un locke = una sola bitácora**
+  (otra partida del mismo juego es otro locke, p. ej. "Rojo Fuego Nuzlocke 2"); hoy el código no lo impide.
+  Límite: 5 bitácoras en curso **por entrenador** (hoy el código lo aplica global, pendiente de corregir).
   Cerrar el locke (Se ganó / Se perdió) la manda al Historial (solo lectura).
 - **Leyendas** (`GET /api/legends`, calculado al vuelo), agrupando por entrenador + línea evolutiva + apodo:
   - 1 punto por cada 100 de score acumulado en todas sus bitácoras (floor).
@@ -92,4 +100,5 @@ queda abierta (modo local). En producción el frontend muestra un "Gate" pidiend
   (lo exige el `ON CONFLICT` de createLegend) y el de duplicados en `score_pokemon`. `legends_v2.sql` crea uno
   único solo por `lower(nickname)` que choca con leyendas de distinto entrenador.
 - Sin manejador de errores global ni tabla de migraciones; sin tests; entrenador como texto libre
-  (default 'Hades' en lockes, 'Yo' en leyendas); se permiten varias bitácoras por locke.
+  (default 'Hades' en lockes, 'Yo' en leyendas); se permiten varias bitácoras por locke;
+  límite de bitácoras global en vez de por entrenador.
