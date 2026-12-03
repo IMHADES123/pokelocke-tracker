@@ -13,15 +13,15 @@ exports.getLegends = async (req, res) => {
     pool.query(`
       SELECT p.id, p.nickname, p.species, p.evo_line, p.gender, p.image_url, p.shiny,
              (p.kills + p.assists * 0.5 + p.mvps * 3)::float AS score,
-             s.name AS log_name, s.locke_id, l.trainer
+             s.name AS log_name, s.locke_id, s.trainer
       FROM score_pokemon p
       JOIN score_logs s ON s.id = p.log_id
       JOIN lockes l ON l.id = s.locke_id
       ORDER BY p.id`),
     pool.query(`
       SELECT c.id, c.nickname, c.species, c.evo_line, c.gender, c.image_url, c.shiny, c.locke_id,
-             l.name AS locke_name, l.status AS locke_status, l.trainer,
-             ROW_NUMBER() OVER (PARTITION BY c.locke_id ORDER BY c.id)::int AS pos
+             l.name AS locke_name, l.status AS locke_status, c.trainer,
+             ROW_NUMBER() OVER (PARTITION BY c.locke_id, lower(c.trainer) ORDER BY c.id)::int AS pos
       FROM champions c JOIN lockes l ON l.id = c.locke_id
       ORDER BY c.id`),
   ]);
@@ -104,15 +104,17 @@ exports.getSources = async (req, res) => {
     SELECT DISTINCT ON (lower(t.trainer), t.evo_line, lower(t.nickname))
            t.nickname, t.trainer, t.species, t.evo_line
     FROM (
-      SELECT p.nickname, l.trainer, p.species, COALESCE(p.evo_line, lower(p.species)) AS evo_line
+      SELECT p.nickname, s.trainer, p.species, COALESCE(p.evo_line, lower(p.species)) AS evo_line
       FROM score_pokemon p
       JOIN score_logs s ON s.id = p.log_id JOIN lockes l ON l.id = s.locke_id
       UNION ALL
-      SELECT c.nickname, l.trainer, c.species, COALESCE(c.evo_line, lower(c.species))
+      SELECT c.nickname, c.trainer, c.species, COALESCE(c.evo_line, lower(c.species))
       FROM champions c JOIN lockes l ON l.id = c.locke_id
     ) t
     ORDER BY lower(t.trainer), t.evo_line, lower(t.nickname)`);
-  const trainers = await pool.query('SELECT DISTINCT trainer FROM lockes ORDER BY trainer');
+  const trainers = await pool.query(`SELECT DISTINCT trainer FROM (
+       SELECT trainer FROM lockes UNION SELECT trainer2 FROM lockes WHERE trainer2 IS NOT NULL
+     ) t ORDER BY trainer`);
   res.json({ entries: entries.rows, trainers: trainers.rows.map((r) => r.trainer) });
 };
 

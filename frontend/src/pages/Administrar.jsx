@@ -7,7 +7,11 @@ import ChampionForm from '../components/ChampionForm';
 import LivesBadge from '../components/LivesBadge';
 
 const STATUS_LABEL = { ganado: 'Ganado', perdido: 'Perdido', en_curso: 'En curso' };
-const MAX_CHAMPIONS = 6;
+const MAX_CHAMPIONS = 6; // por entrenador
+
+const trainersOf = (l) => [l.trainer, l.trainer2].filter(Boolean);
+const champsOf = (l, t) =>
+  l.champions.filter((c) => (c.trainer || l.trainer).toLowerCase() === t.toLowerCase());
 
 export default function Administrar() {
   const [lockeTypes, setLockeTypes] = useState([]);
@@ -115,9 +119,11 @@ export default function Administrar() {
                   <div>
                     <strong>{l.name}</strong>
                     <p className="muted">
-                      {l.locke_type} · {STATUS_LABEL[l.status]} · Entrenador: {l.trainer}
+                      {l.locke_type} · {STATUS_LABEL[l.status]} ·{' '}
+                      {l.trainer2 ? `Entrenadores: ${l.trainer} y ${l.trainer2}` : `Entrenador: ${l.trainer}`}
                     </p>
                     <LivesBadge series={l.series} />
+                    <LivesBadge series={l.series2} />
                   </div>
                   <div className="admin-actions">
                     <button className="btn-ghost" onClick={() => setLockeModal({ data: l })}>Editar</button>
@@ -128,44 +134,50 @@ export default function Administrar() {
                   </div>
                 </div>
 
-                {isOpen && selected && (
-                  <div className="admin-panel">
-                    <div className="admin-panel-head">
-                      <span className="muted">
-                        Campeones ({selected.champions.length}/{MAX_CHAMPIONS})
-                      </span>
-                      <button
-                        className="btn-primary"
-                        disabled={selected.champions.length >= MAX_CHAMPIONS}
-                        onClick={() => setChampModal({ data: null })}
-                      >
-                        + Añadir campeón
-                      </button>
-                    </div>
+                {isOpen && selected && trainersOf(selected).map((t) => {
+                  const champs = champsOf(selected, t);
+                  const dual = trainersOf(selected).length > 1;
+                  return (
+                    <div key={t} className="admin-panel">
+                      <div className="admin-panel-head">
+                        <span className="muted">
+                          {dual ? `Hall de la Fama de ${t}` : 'Campeones'} ({champs.length}/{MAX_CHAMPIONS})
+                        </span>
+                        <button
+                          className="btn-primary"
+                          disabled={champs.length >= MAX_CHAMPIONS}
+                          onClick={() => setChampModal({ data: null, trainer: t })}
+                        >
+                          + Añadir campeón
+                        </button>
+                      </div>
 
-                    {selected.champions.length === 0 && (
-                      <p className="muted">Este locke todavía no tiene campeones.</p>
-                    )}
+                      {champs.length === 0 && (
+                        <p className="muted">
+                          {dual ? `${t} todavía no tiene campeones.` : 'Este locke todavía no tiene campeones.'}
+                        </p>
+                      )}
 
-                    {selected.champions.map((c) => (
-                      <div key={c.id} className="admin-item">
-                        <div className="admin-champ">
-                          {c.image_url && (
-                            <img src={c.image_url} alt={c.species} loading="lazy" />
-                          )}
-                          <div>
-                            <strong>{c.nickname}</strong>
-                            <p className="muted">{c.species}</p>
+                      {champs.map((c) => (
+                        <div key={c.id} className="admin-item">
+                          <div className="admin-champ">
+                            {c.image_url && (
+                              <img src={c.image_url} alt={c.species} loading="lazy" />
+                            )}
+                            <div>
+                              <strong>{c.nickname}</strong>
+                              <p className="muted">{c.species}</p>
+                            </div>
+                          </div>
+                          <div className="admin-actions">
+                            <button className="btn-ghost" onClick={() => setChampModal({ data: c })}>Editar</button>
+                            <button className="btn-danger" onClick={() => removeChampion(c)}>Eliminar</button>
                           </div>
                         </div>
-                        <div className="admin-actions">
-                          <button className="btn-ghost" onClick={() => setChampModal({ data: c })}>Editar</button>
-                          <button className="btn-danger" onClick={() => removeChampion(c)}>Eliminar</button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
+                      ))}
+                    </div>
+                  );
+                })}
               </div>
             );
           })}
@@ -196,6 +208,8 @@ export default function Administrar() {
             initial={champModal.data}
             pokemonTypes={pokemonTypes}
             natures={natures}
+            trainers={trainersOf(selected)}
+            defaultTrainer={champModal.trainer}
             onSave={saveChampion}
             onCancel={() => setChampModal(null)}
           />

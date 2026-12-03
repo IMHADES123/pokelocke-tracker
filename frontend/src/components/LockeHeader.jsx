@@ -17,9 +17,13 @@ export default function LockeHeader({ locke, open, onToggle }) {
           {locke.name} <span className={`status ${status.cls}`}>{status.label}</span>
         </h1>
         <p className="muted">
-          {total} Pokémon Campeones · Entrenador: {locke.trainer}
+          {total} Pokémon Campeones ·{' '}
+          {locke.trainer2
+            ? `Entrenadores: ${locke.trainer} y ${locke.trainer2}`
+            : `Entrenador: ${locke.trainer}`}
         </p>
         <LivesBadge series={locke.series} />
+        <LivesBadge series={locke.series2} />
       </div>
 
       <div className="locke-right">

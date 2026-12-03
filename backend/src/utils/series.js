@@ -9,6 +9,25 @@ async function deathsByLocke() {
   return new Map(rows.map((r) => [r.locke_id, r.deaths]));
 }
 
+// Muertes por locke y entrenador (cada bitácora tiene su entrenador)
+async function deathsByTrainer() {
+  const { rows } = await pool.query(`
+    SELECT sl.locke_id, lower(sl.trainer) AS trainer, COUNT(*)::int AS deaths
+    FROM score_pokemon p JOIN score_logs sl ON sl.id = p.log_id
+    WHERE p.is_dead GROUP BY sl.locke_id, lower(sl.trainer)`);
+  return new Map(rows.map((r) => [`${r.locke_id}|${r.trainer}`, r.deaths]));
+}
+
+const tkey = (lockeId, trainer) => `${lockeId}|${(trainer || '').trim().toLowerCase()}`;
+
+const ownLives = (startLives, deaths, trainer) => ({
+  name: trainer ? `Vidas de ${trainer}` : 'Vidas propias',
+  start_lives: startLives,
+  total_deaths: deaths,
+  total_bonus: 0,
+  lives: startLives - deaths,
+});
+
 // Series (Megalocke) con sus lockes, muertes, bonus y vidas actuales
 async function computeSeries() {
   const [se, lk, deaths] = await Promise.all([
@@ -39,14 +58,18 @@ async function computeSeries() {
   });
 }
 
-// Agrega a cada fila (que traiga id de locke como locke_id o id) el resumen de vidas:
-// - con series_id: vidas compartidas de la serie
+// Agrega a cada fila el resumen de vidas en `series`:
+// - con series_id: vidas compartidas de la serie (Megalocke)
 // - sin serie pero con start_lives: vidas propias del locke
+// - Duallocke (trainer2): cada entrenador tiene sus vidas. En filas de bitácora (traen locke_id)
+//   se usan las del entrenador de la bitácora; en filas de locke se agrega `series2` para el segundo.
 async function withSeries(rows) {
   const needs = rows.some((r) => r.series_id || r.start_lives);
   if (!needs) return rows;
 
-  const [series, deaths] = await Promise.all([computeSeries(), deathsByLocke()]);
+  const [series, deaths, byTrainer] = await Promise.all([
+    computeSeries(), deathsByLocke(), deathsByTrainer(),
+  ]);
   const map = new Map(series.map((s) => [s.id, s]));
 
   return rows.map((r) => {
@@ -56,21 +79,20 @@ async function withSeries(rows) {
       const { lockes, ...brief } = s;
       return { ...r, series: brief };
     }
-    if (r.start_lives) {
-      const lockeId = r.locke_id ?? r.id;
-      const d = deaths.get(lockeId) || 0;
-      return {
-        ...r,
-        series: {
-          name: 'Vidas propias',
-          start_lives: r.start_lives,
-          total_deaths: d,
-          total_bonus: 0,
-          lives: r.start_lives - d,
-        },
-      };
+    if (!r.start_lives) return r;
+
+    const isLog = r.locke_id !== undefined;
+    const lockeId = isLog ? r.locke_id : r.id;
+    if (!r.trainer2) {
+      return { ...r, series: ownLives(r.start_lives, deaths.get(lockeId) || 0) };
     }
-    return r;
+    const dead = (t) => byTrainer.get(tkey(lockeId, t)) || 0;
+    if (isLog) return { ...r, series: ownLives(r.start_lives, dead(r.trainer), r.trainer) };
+    return {
+      ...r,
+      series: ownLives(r.start_lives, dead(r.trainer), r.trainer),
+      series2: ownLives(r.start_lives, dead(r.trainer2), r.trainer2),
+    };
   });
 }
 

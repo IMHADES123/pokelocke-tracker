@@ -23,13 +23,13 @@ const { evoLine } = require('../src/utils/evoLine');
          JOIN score_logs s ON s.id = p.log_id
          JOIN lockes l ON l.id = s.locke_id
        WHERE lower(p.nickname) = lower(g.nickname)
-         AND lower(l.trainer) = lower(g.trainer)
+         AND lower(s.trainer) = lower(g.trainer)
          AND p.evo_line IS NOT NULL
        ORDER BY p.id LIMIT 1),
       (SELECT c.evo_line FROM champions c
          JOIN lockes l ON l.id = c.locke_id
        WHERE lower(c.nickname) = lower(g.nickname)
-         AND lower(l.trainer) = lower(g.trainer)
+         AND lower(c.trainer) = lower(g.trainer)
          AND c.evo_line IS NOT NULL
        ORDER BY c.id LIMIT 1),
       g.evo_line)`);
