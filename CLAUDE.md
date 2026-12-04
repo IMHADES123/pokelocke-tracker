@@ -9,6 +9,7 @@ y mensajes de error está en **español**; mantenlo así.
 
 ```
 backend/   Node + Express 5 + pg (CommonJS). Entrada: src/app.js
+  src/middleware/errors.js Manejador de errores global (JSON en español)
   src/config/db.js        Pool de Postgres (DATABASE_URL con SSL, o DB_HOST/DB_PORT/DB_USER/DB_PASSWORD/DB_NAME)
   src/routes/*.js         Rutas finas → controladores
   src/controllers/*.js    SQL escrito a mano con parámetros ($1…)
@@ -106,14 +107,18 @@ queda abierta (modo local). En producción el frontend muestra un "Gate" pidiend
 
 ## Convenciones
 
-- Controladores `async` sin try/catch salvo para mapear `23505` (duplicado) a 409; Express 5 propaga los
-  rechazos. Errores al cliente como `{ error: 'mensaje en español' }`.
+- Controladores `async` sin try/catch salvo para dar un mensaje específico (p. ej. `23505` duplicado → 409);
+  Express 5 manda los rechazos a `src/middleware/errors.js`, que traduce códigos de Postgres (23505, 23503,
+  23502, 23514, 22P02…) y JSON inválido a 400/409, rutas inexistentes de `/api` a 404 y el resto a 500
+  (con log). Errores al cliente siempre como `{ error: 'mensaje en español' }`.
+- Validaciones en backend: estado del locke (`en_curso`/`ganado`/`perdido`), no sumar stats a Pokémon muertos,
+  máximo 6 campeones por entrenador, campeón solo se borra dentro de su locke.
 - Campos de stats en SQL dinámico solo desde lista blanca (`STAT_FIELDS`).
 - Frontend: estado local con useState, sin librería de estado; páginas cargan con `api.*` y muestran `error`.
 - Confirmaciones destructivas con `window.confirm`.
 
 ## Pendientes conocidos (ver plan de mejora)
 
-- Sin manejador de errores global ni tabla de migraciones; sin tests; entrenador como texto libre
+- Sin tabla de migraciones; sin tests; entrenador como texto libre
   (default 'Hades' en lockes, 'Yo' en leyendas).
 - El frontend todavía decide Megalocke/Hardlocke/Randomlocke por nombre del tipo (Duallocke ya usa `max_logs`).

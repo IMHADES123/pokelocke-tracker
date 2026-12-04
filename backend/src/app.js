@@ -23,5 +23,9 @@ app.use('/api/series', require('./routes/series'));
 
 app.get('/', (req, res) => res.json({ ok: true, message: 'PokéLocke API' }));
 
+const { notFound, errorHandler } = require('./middleware/errors');
+app.use('/api', notFound);
+app.use(errorHandler);
+
 const PORT = process.env.PORT || 4000;
 app.listen(PORT, () => console.log(`API en http://localhost:${PORT}`));
