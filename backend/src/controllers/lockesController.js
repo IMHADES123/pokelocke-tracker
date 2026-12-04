@@ -33,7 +33,7 @@ exports.getLockeById = async (req, res) => {
     LEFT JOIN pokemon_types t2 ON t2.id = c.type2_id
     LEFT JOIN natures n ON n.id = c.nature_id
     WHERE c.locke_id = $1
-    ORDER BY c.id`, [id]);
+    ORDER BY c.position NULLS LAST, c.id`, [id]);
 
   const [row] = await withSeries(locke.rows);
   res.json({ ...row, champions: champions.rows });
@@ -63,7 +63,7 @@ exports.getLockesFull = async (req, res) => {
     LEFT JOIN pokemon_types t2 ON t2.id = c.type2_id
     LEFT JOIN natures n ON n.id = c.nature_id
     WHERE c.locke_id = ANY($1::int[])
-    ORDER BY c.id`, [ids]);
+    ORDER BY c.position NULLS LAST, c.id`, [ids]);
 
   const withS = await withSeries(lockes.rows);
   res.json(withS.map((l) => ({
@@ -186,6 +186,62 @@ async function championTrainer(lockeId, wanted, championId = null) {
   return { trainer };
 }
 
+const NO_LINE = {
+  error: 'No pude consultar PokéAPI para la línea evolutiva. Intenta de nuevo en unos segundos.',
+};
+
+// Posición pedida (1..6) o null si no se pidió / no es válida
+const parsePosition = (p) => {
+  const n = Number(p);
+  return Number.isInteger(n) && n >= 1 && n <= MAX_CHAMPIONS ? n : null;
+};
+
+// Guarda el campeón en la posición pedida dentro del Hall de su entrenador.
+// Si otro campeón ya la ocupa, se intercambian: el otro toma la posición anterior de este
+// (o la primera libre si este es nuevo o viene de otro entrenador).
+async function saveWithPosition(lockeId, trainer, championId, wanted, write) {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const hall = await client.query(
+      `SELECT id, position FROM champions
+       WHERE locke_id = $1 AND lower(trainer) = lower($2) FOR UPDATE`,
+      [lockeId, trainer]
+    );
+    const others = hall.rows.filter((c) => c.id !== championId);
+    const mine = hall.rows.find((c) => c.id === championId);
+    const taken = new Set(others.map((c) => c.position).filter(Boolean));
+    const firstFree = (skip) => {
+      for (let i = 1; i <= MAX_CHAMPIONS; i++) if (!taken.has(i) && i !== skip) return i;
+      return null;
+    };
+
+    let position = wanted ?? mine?.position ?? firstFree();
+    const occupant = others.find((c) => c.position === position);
+    let moveTo = null;
+    if (occupant) {
+      if (wanted) {
+        taken.delete(position);
+        moveTo = mine?.position && mine.position !== position ? mine.position : firstFree(position);
+        await client.query('UPDATE champions SET position = NULL WHERE id = $1', [occupant.id]);
+      } else {
+        position = firstFree(); // venía de otro entrenador y su número ya estaba ocupado
+      }
+    }
+
+    const row = await write(client, position);
+    if (row && occupant && wanted)
+      await client.query('UPDATE champions SET position = $1 WHERE id = $2', [moveTo, occupant.id]);
+    await client.query(row ? 'COMMIT' : 'ROLLBACK');
+    return row;
+  } catch (err) {
+    await client.query('ROLLBACK');
+    throw err;
+  } finally {
+    client.release();
+  }
+}
+
 exports.addChampion = async (req, res) => {
   const {
     nickname, species, gender, image_url, type1_id, type2_id,
@@ -196,21 +252,20 @@ exports.addChampion = async (req, res) => {
   const ct = await championTrainer(req.params.id, req.body.trainer);
   if (ct.error) return res.status(ct.status).json({ error: ct.error });
   const line = await lineFor(species);
-  if (!line) {
-    return res.status(503).json({
-      error: 'No pude consultar PokéAPI para la línea evolutiva. Intenta de nuevo en unos segundos.',
-    });
-  }
+  if (!line) return res.status(503).json(NO_LINE);
 
-  const { rows } = await pool.query(
-    `INSERT INTO champions
-     (locke_id, nickname, species, evo_line, gender, image_url, type1_id, type2_id,
-      ability, ability_description, nature_id, summary, shiny, trainer)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING *`,
-    [req.params.id, nickname.trim(), species, line, gender, image_url, type1_id, type2_id || null,
-     ability, ability_description, nature_id || null, summary, !!shiny, ct.trainer]
+  const row = await saveWithPosition(
+    Number(req.params.id), ct.trainer, null, parsePosition(req.body.position),
+    async (client, position) => (await client.query(
+      `INSERT INTO champions
+       (locke_id, nickname, species, evo_line, gender, image_url, type1_id, type2_id,
+        ability, ability_description, nature_id, summary, shiny, trainer, position)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15) RETURNING *`,
+      [req.params.id, nickname.trim(), species, line, gender, image_url, type1_id, type2_id || null,
+       ability, ability_description, nature_id || null, summary, !!shiny, ct.trainer, position]
+    )).rows[0]
   );
-  res.status(201).json(rows[0]);
+  res.status(201).json(row);
 };
 
 exports.updateChampion = async (req, res) => {
@@ -220,26 +275,27 @@ exports.updateChampion = async (req, res) => {
   } = req.body;
   if (!nickname || !species || !type1_id)
     return res.status(400).json({ error: 'nickname, species y type1_id son requeridos' });
-  const ct = await championTrainer(req.params.id, req.body.trainer, Number(req.params.championId));
+  const championId = Number(req.params.championId);
+  const ct = await championTrainer(req.params.id, req.body.trainer, championId);
   if (ct.error) return res.status(ct.status).json({ error: ct.error });
   const line = await lineFor(species, { table: 'champions', id: req.params.championId });
-  if (!line) {
-    return res.status(503).json({
-      error: 'No pude consultar PokéAPI para la línea evolutiva. Intenta de nuevo en unos segundos.',
-    });
-  }
+  if (!line) return res.status(503).json(NO_LINE);
 
-  const { rows } = await pool.query(
-    `UPDATE champions
-     SET nickname=$1, species=$2, evo_line=$3, gender=$4, image_url=$5, type1_id=$6, type2_id=$7,
-         ability=$8, ability_description=$9, nature_id=$10, summary=$11, shiny=$12, trainer=$13
-     WHERE id=$14 AND locke_id=$15 RETURNING *`,
-    [nickname.trim(), species, line, gender, image_url, type1_id, type2_id || null,
-     ability, ability_description, nature_id || null, summary, !!shiny, ct.trainer,
-     req.params.championId, req.params.id]
+  const row = await saveWithPosition(
+    Number(req.params.id), ct.trainer, championId, parsePosition(req.body.position),
+    async (client, position) => (await client.query(
+      `UPDATE champions
+       SET nickname=$1, species=$2, evo_line=$3, gender=$4, image_url=$5, type1_id=$6, type2_id=$7,
+           ability=$8, ability_description=$9, nature_id=$10, summary=$11, shiny=$12, trainer=$13,
+           position=$14
+       WHERE id=$15 AND locke_id=$16 RETURNING *`,
+      [nickname.trim(), species, line, gender, image_url, type1_id, type2_id || null,
+       ability, ability_description, nature_id || null, summary, !!shiny, ct.trainer, position,
+       championId, req.params.id]
+    )).rows[0]
   );
-  if (!rows.length) return res.status(404).json({ error: 'No encontrado' });
-  res.json(rows[0]);
+  if (!row) return res.status(404).json({ error: 'No encontrado' });
+  res.json(row);
 };
 
 exports.deleteChampion = async (req, res) => {

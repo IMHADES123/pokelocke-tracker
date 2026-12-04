@@ -21,7 +21,8 @@ exports.getLegends = async (req, res) => {
     pool.query(`
       SELECT c.id, c.nickname, c.species, c.evo_line, c.gender, c.image_url, c.shiny, c.locke_id,
              l.name AS locke_name, l.status AS locke_status, c.trainer,
-             ROW_NUMBER() OVER (PARTITION BY c.locke_id, lower(c.trainer) ORDER BY c.id)::int AS pos
+             COALESCE(c.position,
+               ROW_NUMBER() OVER (PARTITION BY c.locke_id, lower(c.trainer) ORDER BY c.id)::int) AS pos
       FROM champions c JOIN lockes l ON l.id = c.locke_id
       ORDER BY c.id`),
   ]);

@@ -25,7 +25,7 @@ frontend/  React 19 + Vite 8 + React Router 7 (ESM). Lint: oxlint. Despliegue: V
 database/  SQL sueltos que se aplican a mano, en este orden:
   schema.sql → seed.sql → scores.sql → legends.sql → legends_v2.sql → trainers_v3.sql
   → megalocke_v4.sql → lives_v5.sql → indexes.sql → duallocke_v6.sql
-  → unique_keys_v7.sql
+  → unique_keys_v7.sql → champion_position_v8.sql
 ```
 
 Comandos: `cd backend && npm run dev` (nodemon, puerto 4000) · `cd frontend && npm run dev` · `npm run lint`.
@@ -49,7 +49,7 @@ queda abierta (modo local). En producción el frontend muestra un "Gate" pidiend
 - `lockes`: name, locke_type_id, game, status (`en_curso` | `ganado` | `perdido`), difficulty, rules,
   `trainer` (texto, default 'Hades'), `trainer2` (solo Duallocke), `series_id` → locke_series,
   `start_lives` (vidas propias; en Duallocke, las de cada entrenador).
-- `champions` (Hall de la Fama, máx. 6 por entrenador y locke, validado en backend): `trainer`, datos del Pokémon,
+- `champions` (Hall de la Fama, máx. 6 por entrenador y locke, validado en backend): `trainer`, `position`, datos del Pokémon,
   habilidad, naturaleza, resumen, shiny, `evo_line`. Cascade al borrar el locke.
 - `score_logs` (bitácora de un locke, con su `trainer`; único por `(locke_id, lower(trainer))`) → `score_pokemon`: kills, assists, mvps, is_dead, died_at, shiny, evo_line.
 - Claves únicas (`unique_keys_v7.sql`): `legends (lower(trainer), evo_line, lower(nickname))` y
@@ -73,9 +73,10 @@ queda abierta (modo local). En producción el frontend muestra un "Gate" pidiend
 - **Leyendas** (`GET /api/legends`, calculado al vuelo), agrupando por entrenador + línea evolutiva + apodo:
   - 1 punto por cada 100 de score acumulado en todas sus bitácoras (floor).
   - +2 por cada locke distinto donde fue shiny.
-  - Campeón de un locke **ganado**: posición 1→6 puntos … 6→1 punto. La posición es el ranking que el
-    entrenador le da a su equipo (1 = el que mejor lo hizo en la liga), pero hoy sale del orden de registro
-    (id) dentro del Hall de ese entrenador en ese locke; falta un campo de posición explícito.
+  - Campeón de un locke **ganado**: posición 1→6 puntos … 6→1 punto. La posición (`champions.position`, 1..6,
+    única por locke + entrenador) es el ranking que el entrenador le da a su equipo (1 = el que mejor lo hizo
+    en la liga). Se elige en el formulario; si está ocupada, los dos campeones intercambian lugar; sin elegir
+    toma la primera libre. Los campeones se listan por posición.
   - + extra_points manuales. Aparece si total ≥ 1 o si tiene ficha manual. Orden: total, luego score.
 - **Vidas**: muertes = Pokémon `is_dead` en bitácoras del locke. Las muertes solo importan cuando el locke
   tiene vidas; sin vidas no se registran todas las capturas, así que no se calcula derrota por muertes.
