@@ -1,6 +1,7 @@
 const pool = require('../config/db');
 const { lineFor } = require('../utils/evoLine');
 const { withSeries } = require('../utils/series');
+const { canonicalTrainer, isMe } = require('../utils/trainers');
 
 // Lista de lockes
 exports.getLockes = async (req, res) => {
@@ -78,14 +79,21 @@ const STATUSES = ['en_curso', 'ganado', 'perdido'];
 const badStatus = (s) => s !== undefined && s !== null && !STATUSES.includes(s);
 const STATUS_ERROR = { error: 'Estado inválido: usa en_curso, ganado o perdido' };
 
-// Entrenadores del locke: el segundo solo existe en tipos de dos bitácoras (Duallocke)
-async function trainersFor(body) {
-  const trainer = (body.trainer || '').trim() || 'Hades';
+// Entrenadores del locke: el segundo solo existe en tipos de dos bitácoras (Duallocke).
+// Ambos deben ser perfiles registrados y quien guarda debe ser uno de ellos.
+async function trainersFor(body, req) {
+  const trainer = await canonicalTrainer(body.trainer || req.user.name);
+  if (!trainer) return { error: 'Entrenador no registrado' };
   const t = await pool.query('SELECT max_logs FROM locke_types WHERE id = $1', [body.locke_type_id]);
-  if ((t.rows[0]?.max_logs || 1) < 2) return { trainer, trainer2: null };
-  const trainer2 = (body.trainer2 || '').trim();
-  if (!trainer2) return { error: 'Este tipo de locke necesita un segundo entrenador' };
-  if (low(trainer2) === low(trainer)) return { error: 'Los dos entrenadores deben ser distintos' };
+  let trainer2 = null;
+  if ((t.rows[0]?.max_logs || 1) >= 2) {
+    if (!(body.trainer2 || '').trim()) return { error: 'Este tipo de locke necesita un segundo entrenador' };
+    trainer2 = await canonicalTrainer(body.trainer2);
+    if (!trainer2) return { error: 'El segundo entrenador no está registrado' };
+    if (low(trainer2) === low(trainer)) return { error: 'Los dos entrenadores deben ser distintos' };
+  }
+  if (!isMe(req, trainer) && !isMe(req, trainer2))
+    return { status: 403, error: 'Solo puedes crear o editar lockes donde tú juegas' };
   return { trainer, trainer2 };
 }
 
@@ -93,8 +101,8 @@ exports.createLocke = async (req, res) => {
   const { name, locke_type_id, game, status, difficulty, rules, series_id, start_lives } = req.body;
   if (!name?.trim()) return res.status(400).json({ error: 'Nombre requerido' });
   if (badStatus(status)) return res.status(400).json(STATUS_ERROR);
-  const tr = await trainersFor(req.body);
-  if (tr.error) return res.status(400).json({ error: tr.error });
+  const tr = await trainersFor(req.body, req);
+  if (tr.error) return res.status(tr.status || 400).json({ error: tr.error });
   const { rows } = await pool.query(
     `INSERT INTO lockes
      (name, locke_type_id, game, status, difficulty, rules, trainer, trainer2, series_id, start_lives)
@@ -110,8 +118,8 @@ exports.updateLocke = async (req, res) => {
   const { name, locke_type_id, game, status, difficulty, rules, series_id, start_lives } = req.body;
   if (!name?.trim()) return res.status(400).json({ error: 'Nombre requerido' });
   if (badStatus(status)) return res.status(400).json(STATUS_ERROR);
-  const tr = await trainersFor(req.body);
-  if (tr.error) return res.status(400).json({ error: tr.error });
+  const tr = await trainersFor(req.body, req);
+  if (tr.error) return res.status(tr.status || 400).json({ error: tr.error });
 
   const client = await pool.connect();
   try {
@@ -170,12 +178,13 @@ exports.deleteLocke = async (req, res) => {
 
 // ---------- Campeones ----------
 // Cada entrenador del locke tiene su propio Hall de la Fama de hasta 6 campeones
-async function championTrainer(lockeId, wanted, championId = null) {
+async function championTrainer(lockeId, wanted, championId = null, me = wanted) {
   const l = await pool.query('SELECT trainer, trainer2 FROM lockes WHERE id = $1', [lockeId]);
   if (!l.rows.length) return { status: 404, error: 'Locke no encontrado' };
   const allowed = [l.rows[0].trainer, l.rows[0].trainer2].filter(Boolean);
   const trainer = allowed.find((t) => low(t) === low(wanted || allowed[0]));
   if (!trainer) return { status: 400, error: `En este locke solo juegan: ${allowed.join(' y ')}` };
+  if (low(trainer) !== low(me)) return { status: 403, error: 'Solo puedes registrar tus propios campeones' };
   const n = await pool.query(
     `SELECT COUNT(*)::int AS n FROM champions
      WHERE locke_id = $1 AND lower(trainer) = lower($2) AND ($3::int IS NULL OR id <> $3)`,
@@ -249,7 +258,7 @@ exports.addChampion = async (req, res) => {
   } = req.body;
   if (!nickname || !species || !type1_id)
     return res.status(400).json({ error: 'nickname, species y type1_id son requeridos' });
-  const ct = await championTrainer(req.params.id, req.body.trainer);
+  const ct = await championTrainer(req.params.id, req.body.trainer || req.user.name, null, req.user.name);
   if (ct.error) return res.status(ct.status).json({ error: ct.error });
   const line = await lineFor(species);
   if (!line) return res.status(503).json(NO_LINE);
@@ -276,7 +285,7 @@ exports.updateChampion = async (req, res) => {
   if (!nickname || !species || !type1_id)
     return res.status(400).json({ error: 'nickname, species y type1_id son requeridos' });
   const championId = Number(req.params.championId);
-  const ct = await championTrainer(req.params.id, req.body.trainer, championId);
+  const ct = await championTrainer(req.params.id, req.body.trainer || req.user.name, championId, req.user.name);
   if (ct.error) return res.status(ct.status).json({ error: ct.error });
   const line = await lineFor(species, { table: 'champions', id: req.params.championId });
   if (!line) return res.status(503).json(NO_LINE);

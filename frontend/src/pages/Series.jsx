@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import * as api from '../api';
 import Navbar from '../components/Navbar';
 import Modal from '../components/Modal';
+import OwnerFilter, { passes } from '../components/OwnerFilter';
+import { isMine, myName } from '../session';
 
 const STATUS = { ganado: 'Ganado', perdido: 'Perdido', en_curso: 'En curso' };
 
@@ -9,7 +11,7 @@ function SeriesForm({ initial, lockeTypes, onSave, onCancel }) {
   const types = lockeTypes.filter((t) => t.uses_lives);
   const [f, setF] = useState({
     name: initial?.name || '',
-    trainer: initial?.trainer || 'Hades',
+    trainer: initial?.trainer || myName(),
     locke_type_id: initial?.locke_type_id || types[0]?.id || '',
     start_lives: initial?.start_lives ?? 50,
     bonus_lives: initial?.bonus_lives ?? 3,
@@ -35,7 +37,7 @@ function SeriesForm({ initial, lockeTypes, onSave, onCancel }) {
           <input value={f.name} onChange={set('name')} required placeholder="Megalocke 1" />
         </label>
         <label>Entrenador
-          <input value={f.trainer} onChange={set('trainer')} required />
+          <input value={f.trainer} disabled />
         </label>
       </div>
       <label>Tipo de locke
@@ -71,6 +73,7 @@ export default function Series() {
   const [lockeTypes, setLockeTypes] = useState([]);
   const [modal, setModal] = useState(null); // { data: null | serie }
   const [error, setError] = useState('');
+  const [owner, setOwner] = useState('all');
 
   const fail = (e) => setError(e.message);
   const load = () => api.getSeries().then(setSeries).catch(fail);
@@ -95,6 +98,8 @@ export default function Series() {
     try { await api.deleteSeries(s.id); load(); } catch (e) { fail(e); }
   };
 
+  const shown = series.filter((s) => passes(owner, s.trainer));
+
   return (
     <>
       <Navbar />
@@ -106,11 +111,12 @@ export default function Series() {
         <p className="muted" style={{ marginBottom: 16 }}>
           Los lockes de una misma serie comparten vidas. Asigna cada locke a su serie desde Administrar.
         </p>
+        <OwnerFilter value={owner} onChange={setOwner} />
         {error && <p className="error" style={{ padding: 0 }}>⚠ {error}</p>}
-        {series.length === 0 && <p className="muted">Aún no hay series.</p>}
+        {shown.length === 0 && <p className="muted">Aún no hay series aquí.</p>}
 
         <div className="grid">
-          {series.map((s) => (
+          {shown.map((s) => (
             <article key={s.id} className="card">
               <div className="card-body" style={{ paddingTop: 20 }}>
                 <h3>{s.name}</h3>
@@ -139,10 +145,12 @@ export default function Series() {
                   </p>
                 ))}
 
-                <div className="score-actions" style={{ marginTop: 12 }}>
-                  <button className="btn-ghost" onClick={() => setModal({ data: s })}>Editar</button>
-                  <button className="btn-danger" onClick={() => remove(s)}>Eliminar</button>
-                </div>
+                {isMine(s.trainer) && (
+                  <div className="score-actions" style={{ marginTop: 12 }}>
+                    <button className="btn-ghost" onClick={() => setModal({ data: s })}>Editar</button>
+                    <button className="btn-danger" onClick={() => remove(s)}>Eliminar</button>
+                  </div>
+                )}
               </div>
             </article>
           ))}

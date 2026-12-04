@@ -3,6 +3,8 @@ import * as api from '../api';
 import Navbar from '../components/Navbar';
 import Modal from '../components/Modal';
 import LegendForm from '../components/LegendForm';
+import OwnerFilter, { passes } from '../components/OwnerFilter';
+import { isMine } from '../session';
 
 const GENDER = {
   M: { symbol: '♂', color: '#4aa3ff' },
@@ -87,6 +89,7 @@ function LegendCard({ l, rank, onEdit, onDelete }) {
           </div>
         )}
 
+        {isMine(l.trainer) && (
         <div className="score-actions">
           <button className="btn-ghost" onClick={() => onEdit(l)}>
             {l.auto ? 'Añadir extras' : 'Editar'}
@@ -95,6 +98,7 @@ function LegendCard({ l, rank, onEdit, onDelete }) {
             <button className="btn-danger" onClick={() => onDelete(l)}>Restablecer</button>
           )}
         </div>
+        )}
       </div>
     </article>
   );
@@ -105,6 +109,7 @@ export default function Leyendas() {
   const [sources, setSources] = useState({ entries: [], trainers: [] });
   const [modal, setModal] = useState(null); // { data: null | legend }
   const [error, setError] = useState('');
+  const [owner, setOwner] = useState('all');
 
   const fail = (e) => setError(e.message);
   const load = () => api.getLegends().then(setLegends).catch(fail);
@@ -137,6 +142,9 @@ export default function Leyendas() {
     try { await api.deleteLegend(l.id); load(); } catch (e) { fail(e); }
   };
 
+  // El puesto (#) se cuenta dentro de lo que se está viendo
+  const shown = legends.filter((l) => passes(owner, l.trainer));
+
   return (
     <>
       <Navbar />
@@ -149,15 +157,16 @@ export default function Leyendas() {
           Una leyenda es única por entrenador, línea evolutiva y nombre. Aparecen solas con
           al menos 1 punto, de mayor a menor.
         </p>
+        <OwnerFilter value={owner} onChange={setOwner} />
         {error && <p className="error" style={{ padding: 0 }}>⚠ {error}</p>}
-        {legends.length === 0 && (
+        {shown.length === 0 && (
           <p className="muted">
             Todavía ningún Pokémon llega a 1 punto (100 de score, un shiny o un locke ganado).
           </p>
         )}
 
         <div className="grid">
-          {legends.map((l, i) => (
+          {shown.map((l, i) => (
             <LegendCard key={l.key} l={l} rank={i + 1} onEdit={openModal} onDelete={remove} />
           ))}
         </div>

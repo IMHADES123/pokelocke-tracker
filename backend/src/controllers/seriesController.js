@@ -1,9 +1,10 @@
 const pool = require('../config/db');
 const { computeSeries } = require('../utils/series');
 
-const clean = (b) => [
+// La serie siempre es de quien la guarda
+const clean = (b, me) => [
   (b.name || '').trim(),
-  (b.trainer || '').trim() || 'Hades',
+  me,
   b.locke_type_id || null,
   Math.max(1, parseInt(b.start_lives, 10) || 50),
   Math.max(0, parseInt(b.bonus_lives, 10) || 0),
@@ -18,7 +19,7 @@ exports.createSeries = async (req, res) => {
     `INSERT INTO locke_series
      (name, trainer, locke_type_id, start_lives, bonus_lives, bonus_if_deaths_under)
      VALUES ($1,$2,$3,$4,$5,$6) RETURNING *`,
-    clean({ bonus_lives: 3, bonus_if_deaths_under: 10, ...req.body })
+    clean({ bonus_lives: 3, bonus_if_deaths_under: 10, ...req.body }, req.user.name)
   );
   res.status(201).json(rows[0]);
 };
@@ -29,7 +30,7 @@ exports.updateSeries = async (req, res) => {
     `UPDATE locke_series
      SET name=$1, trainer=$2, locke_type_id=$3, start_lives=$4, bonus_lives=$5, bonus_if_deaths_under=$6
      WHERE id=$7 RETURNING *`,
-    [...clean(req.body), req.params.id]
+    [...clean(req.body, req.user.name), req.params.id]
   );
   if (!rows.length) return res.status(404).json({ error: 'No encontrada' });
   res.json(rows[0]);

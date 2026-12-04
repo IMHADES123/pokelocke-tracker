@@ -1,10 +1,11 @@
 import { useState } from 'react';
+import { myName, isMine } from '../session';
 
 export default function LegendForm({ initial, sources, onSave, onCancel }) {
   const locked = Boolean(initial); // la clave no se edita en una leyenda existente
   const [f, setF] = useState({
     nickname: initial?.nickname || '',
-    trainer: initial?.trainer || sources.trainers[0] || 'Yo',
+    trainer: initial?.trainer || myName(),
     species: Array.isArray(initial?.species) ? initial.species[0] || '' : initial?.species || '',
     evo_line: initial?.evo_line || '',
     gender: initial?.gender || '',
@@ -38,7 +39,7 @@ export default function LegendForm({ initial, sources, onSave, onCancel }) {
         <label>Elegir un Pokémon ya registrado
           <select defaultValue="" onChange={pick}>
             <option value="">— Escribirlo a mano —</option>
-            {sources.entries.map((s, i) => (
+            {sources.entries.map((s, i) => isMine(s.trainer) && (
               <option key={i} value={i}>
                 {s.nickname} ({s.species}) · {s.trainer}
               </option>
@@ -52,11 +53,7 @@ export default function LegendForm({ initial, sources, onSave, onCancel }) {
           <input value={f.nickname} onChange={set('nickname')} required disabled={locked} />
         </label>
         <label>Entrenador
-          <input list="trainer-names" value={f.trainer} onChange={set('trainer')}
-            required disabled={locked} />
-          <datalist id="trainer-names">
-            {sources.trainers.map((t) => <option key={t} value={t} />)}
-          </datalist>
+          <input value={f.trainer} disabled />
         </label>
       </div>
 

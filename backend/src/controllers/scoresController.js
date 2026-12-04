@@ -62,9 +62,11 @@ exports.createLog = async (req, res) => {
     return res.status(400).json({ error: 'Solo puedes crear bitácoras de lockes en curso' });
 
   const allowed = l.max_logs > 1 && l.trainer2 ? [l.trainer, l.trainer2] : [l.trainer];
-  const trainer = allowed.find((t) => low(t) === low(req.body.trainer || allowed[0]));
+  const trainer = allowed.find((t) => low(t) === low(req.body.trainer || req.user.name));
   if (!trainer)
     return res.status(400).json({ error: `En este locke solo juegan: ${allowed.join(' y ')}` });
+  if (low(trainer) !== low(req.user.name))
+    return res.status(403).json({ error: 'Solo puedes crear tus propias bitácoras' });
 
   const count = await pool.query(`
     SELECT COUNT(*)::int AS n FROM score_logs s

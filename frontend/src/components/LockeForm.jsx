@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { useTrainers } from './OwnerFilter';
+import { myName } from '../session';
 
 const norm = (s) => (s || '').trim().toLowerCase();
 
@@ -6,7 +8,7 @@ export default function LockeForm({ initial, lockeTypes, series = [], onSave, on
   const [f, setF] = useState({
     name: initial?.name || '',
     locke_type_id: initial?.locke_type_id || lockeTypes[0]?.id || '',
-    trainer: initial?.trainer || 'Hades',
+    trainer: initial?.trainer || myName(),
     trainer2: initial?.trainer2 || '',
     game: initial?.game || '',
     status: initial?.status || 'en_curso',
@@ -16,6 +18,8 @@ export default function LockeForm({ initial, lockeTypes, series = [], onSave, on
     start_lives: initial?.start_lives || '',
   });
   const [ns, setNs] = useState({ name: '', start_lives: 50 });
+  const trainers = useTrainers();
+  const partners = trainers.filter((t) => norm(t.name) !== norm(f.trainer));
   const set = (k) => (e) => setF((p) => ({ ...p, [k]: e.target.value }));
 
   const type = lockeTypes.find((t) => t.id === Number(f.locke_type_id));
@@ -30,7 +34,7 @@ export default function LockeForm({ initial, lockeTypes, series = [], onSave, on
   const options = series.filter(
     (s) =>
       s.locke_type_id === Number(f.locke_type_id) &&
-      norm(s.trainer) === norm(f.trainer)
+      norm(s.trainer) === norm(myName())
   );
 
   const submit = (e) => {
@@ -69,13 +73,16 @@ export default function LockeForm({ initial, lockeTypes, series = [], onSave, on
           </select>
         </label>
         <label>Entrenador
-          <input value={f.trainer} onChange={set('trainer')} required placeholder="Tu nombre o el de tu novia" />
+          <input value={f.trainer} disabled />
         </label>
       </div>
 
       {isDual && (
         <label>Segundo entrenador (cada uno lleva su bitácora, sus vidas y su Hall de la Fama)
-          <input value={f.trainer2} onChange={set('trainer2')} required placeholder="El otro jugador" />
+          <select value={f.trainer2} onChange={set('trainer2')} required>
+            <option value="">— Elige —</option>
+            {partners.map((t) => <option key={t.id} value={t.name}>{t.name}</option>)}
+          </select>
         </label>
       )}
 

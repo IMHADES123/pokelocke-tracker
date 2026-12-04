@@ -5,6 +5,8 @@ import Modal from '../components/Modal';
 import LockeForm from '../components/LockeForm';
 import ChampionForm from '../components/ChampionForm';
 import LivesBadge from '../components/LivesBadge';
+import OwnerFilter, { passes } from '../components/OwnerFilter';
+import { isMine, myName } from '../session';
 
 const STATUS_LABEL = { ganado: 'Ganado', perdido: 'Perdido', en_curso: 'En curso' };
 const MAX_CHAMPIONS = 6; // por entrenador
@@ -23,6 +25,7 @@ export default function Administrar() {
   const [lockeModal, setLockeModal] = useState(null);
   const [champModal, setChampModal] = useState(null);
   const [error, setError] = useState('');
+  const [owner, setOwner] = useState('all');
 
   const fail = (e) => setError(e.message);
   const loadLockes = () => api.getLockes().then(setLockes).catch(fail);
@@ -96,6 +99,8 @@ export default function Administrar() {
     } catch (e) { fail(e); }
   };
 
+  const shown = lockes.filter((l) => passes(owner, l.trainer, l.trainer2));
+
   return (
     <>
       <Navbar />
@@ -106,13 +111,15 @@ export default function Administrar() {
             + Nuevo locke
           </button>
         </div>
+        <OwnerFilter value={owner} onChange={setOwner} />
         {error && <p className="error" style={{ padding: 0 }}>⚠ {error}</p>}
 
         <div className="admin-list">
-          {lockes.length === 0 && <p className="muted">Aún no hay lockes. Crea el primero.</p>}
+          {shown.length === 0 && <p className="muted">Aún no hay lockes aquí.</p>}
 
-          {lockes.map((l) => {
+          {shown.map((l) => {
             const isOpen = selected?.id === l.id;
+            const mine = isMine(l.trainer, l.trainer2);
             return (
               <div key={l.id} className={`admin-block ${isOpen ? 'selected' : ''}`}>
                 <div className="admin-item-row">
@@ -126,8 +133,12 @@ export default function Administrar() {
                     <LivesBadge series={l.series2} />
                   </div>
                   <div className="admin-actions">
-                    <button className="btn-ghost" onClick={() => setLockeModal({ data: l })}>Editar</button>
-                    <button className="btn-danger" onClick={() => removeLocke(l)}>Eliminar</button>
+                    {mine && (
+                      <>
+                        <button className="btn-ghost" onClick={() => setLockeModal({ data: l })}>Editar</button>
+                        <button className="btn-danger" onClick={() => removeLocke(l)}>Eliminar</button>
+                      </>
+                    )}
                     <button className="toggle-btn" onClick={() => toggle(l.id)}>
                       Campeones {isOpen ? '▲' : '▼'}
                     </button>
@@ -143,13 +154,15 @@ export default function Administrar() {
                         <span className="muted">
                           {dual ? `Hall de la Fama de ${t}` : 'Campeones'} ({champs.length}/{MAX_CHAMPIONS})
                         </span>
-                        <button
-                          className="btn-primary"
-                          disabled={champs.length >= MAX_CHAMPIONS}
-                          onClick={() => setChampModal({ data: null, trainer: t })}
-                        >
-                          + Añadir campeón
-                        </button>
+                        {isMine(t) && (
+                          <button
+                            className="btn-primary"
+                            disabled={champs.length >= MAX_CHAMPIONS}
+                            onClick={() => setChampModal({ data: null, trainer: t })}
+                          >
+                            + Añadir campeón
+                          </button>
+                        )}
                       </div>
 
                       {champs.length === 0 && (
@@ -169,10 +182,12 @@ export default function Administrar() {
                               <p className="muted">{c.species}</p>
                             </div>
                           </div>
-                          <div className="admin-actions">
-                            <button className="btn-ghost" onClick={() => setChampModal({ data: c })}>Editar</button>
-                            <button className="btn-danger" onClick={() => removeChampion(c)}>Eliminar</button>
-                          </div>
+                          {isMine(c.trainer || selected.trainer) && (
+                            <div className="admin-actions">
+                              <button className="btn-ghost" onClick={() => setChampModal({ data: c })}>Editar</button>
+                              <button className="btn-danger" onClick={() => removeChampion(c)}>Eliminar</button>
+                            </div>
+                          )}
                         </div>
                       ))}
                     </div>
@@ -208,8 +223,8 @@ export default function Administrar() {
             initial={champModal.data}
             pokemonTypes={pokemonTypes}
             natures={natures}
-            trainers={trainersOf(selected)}
-            defaultTrainer={champModal.trainer}
+            trainers={[myName()]}
+            defaultTrainer={myName()}
             onSave={saveChampion}
             onCancel={() => setChampModal(null)}
           />

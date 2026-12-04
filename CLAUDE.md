@@ -17,20 +17,22 @@ backend/   Node + Express 5 + pg (CommonJS). Entrada: src/app.js
   src/utils/series.js     Cálculo de vidas (series Megalocke y vidas propias)
   scripts/backfillLines.js Rellena evo_line de registros viejos
 frontend/  React 19 + Vite 8 + React Router 7 (ESM). Lint: oxlint. Despliegue: Vercel (vercel.json)
-  src/api.js              Cliente fetch; manda header x-access-key desde localStorage
+  src/api.js              Cliente fetch; manda `Authorization: Bearer <token>` (sesión en localStorage)
+  src/session.js          Sesión: getSession, myName, isMine(...nombres), logout
+  src/components/OwnerFilter.jsx  Filtro "Mío / <el otro> / Todos" + useTrainers() + passes()
   src/pokeapi.js          Autocompletar (imagen normal/shiny, tipos, habilidad) y evoluciones
   src/sections.js         Secciones del menú
-  src/pages/*.jsx         Mostrar, Administrar, Bitacoras, Historial, Leyendas, Series
+  src/pages/*.jsx         Login, Mostrar, Administrar, Bitacoras, Historial, Leyendas, Series
   src/components/*.jsx    Formularios, tarjetas, modal, navbar
 database/  SQL sueltos que se aplican a mano, en este orden:
   schema.sql → seed.sql → scores.sql → legends.sql → legends_v2.sql → trainers_v3.sql
   → megalocke_v4.sql → lives_v5.sql → indexes.sql → duallocke_v6.sql
   → unique_keys_v7.sql → champion_position_v8.sql
-  → lives_mode_v9.sql
+  → lives_mode_v9.sql → trainers_v10.sql
 ```
 
 Comandos: `cd backend && npm run dev` (nodemon, puerto 4000) · `cd frontend && npm run dev` · `npm run lint`.
-Variables: backend `.env` (ver `.env.example`, más `ACCESS_KEY`, `FRONTEND_URL`, `DATABASE_URL`);
+Variables: backend `.env` (ver `.env.example`, más `ACCESS_KEY`, `AUTH_SECRET`, `FRONTEND_URL`, `DATABASE_URL`);
 frontend `VITE_API_URL=http://localhost:4000/api`. No hay tests.
 
 ## Despliegue
@@ -41,15 +43,23 @@ ella, no en `database/`.
 
 ## Seguridad
 
-Una sola clave compartida: si `ACCESS_KEY` está definida, todo `/api` exige `x-access-key`. Sin ella la API
-queda abierta (modo local). En producción el frontend muestra un "Gate" pidiendo la clave; un 401 la borra y recarga.
+Perfiles (`trainers_v10.sql`): tabla `trainers` (Hades, Kore) con contraseña scrypt. `/api/auth` es público
+(GET /trainers, POST /login); todo lo demás de `/api` exige `Authorization: Bearer <token>` (HMAC con
+`AUTH_SECRET`, o `ACCESS_KEY` si falta; dura 60 días). La primera vez que alguien entra crea su contraseña,
+y para eso necesita la `ACCESS_KEY` del servidor (si está definida). Un 401 en el frontend borra la sesión.
+- Leer: todo es visible para los dos. Escribir: solo lo propio. Middlewares en `src/middleware/auth.js`
+  (`ownsLocke`, `ownsLog`, `ownsLogPokemon`, `ownsChampion`, `ownsLegend`, `ownsSeries`) → 403
+  "Solo puedes modificar tus propias cosas". En un Duallocke los dos pueden editar/cerrar el locke, pero cada uno
+  solo su bitácora y sus campeones.
+- Al crear: el entrenador sale de la sesión (bitácora, campeón, serie, leyenda); el locke exige que tú seas
+  `trainer` o `trainer2` y que ambos sean perfiles registrados (`utils/trainers.js` → `canonicalTrainer`).
 
 ## Modelo de datos
 
 - Catálogos: `locke_types` (name, `lives_mode` = none | optional | required | series, `uses_lives` = usa series,
   `max_logs` = 1 o 2 bitácoras; al crear un tipo desde Mostrar se eligen los tres), `pokemon_types` (18, con color), `natures` (25).
 - `lockes`: name, locke_type_id, game, status (`en_curso` | `ganado` | `perdido`), difficulty, rules,
-  `trainer` (texto, default 'Hades'), `trainer2` (solo Duallocke), `series_id` → locke_series,
+  `trainer` (texto, nombre de un perfil de `trainers`), `trainer2` (solo Duallocke), `series_id` → locke_series,
   `start_lives` (vidas propias; en Duallocke, las de cada entrenador).
 - `champions` (Hall de la Fama, máx. 6 por entrenador y locke, validado en backend): `trainer`, `position`, datos del Pokémon,
   habilidad, naturaleza, resumen, shiny, `evo_line`. Cascade al borrar el locke.
@@ -106,8 +116,9 @@ queda abierta (modo local). En producción el frontend muestra un "Gate" pidiend
 ## Usuarios y dispositivos
 
 - Kore usa más el celular y Miguel la computadora: toda pantalla debe verse bien en ambos.
-- Meta: que cada quien tenga su perfil y sus cosas por separado, y pueda ver cómo va el otro
-  (hoy hay una sola clave compartida y el entrenador es texto libre).
+- Miguel es **Hades**, su novia es **Kore**. Cada quien entra con su perfil, edita solo lo suyo y ve lo del otro
+  con el filtro "Mío / <el otro> / Todos" (en Mostrar, Administrar, Bitácoras, Historial, Leyendas, Series).
+- Al migrar (`trainers_v10.sql`) todo lo existente quedó a nombre de Hades; en Duallockes viejos el otro lugar es Kore.
 
 ## Convenciones
 
@@ -123,5 +134,5 @@ queda abierta (modo local). En producción el frontend muestra un "Gate" pidiend
 
 ## Pendientes conocidos (ver plan de mejora)
 
-- Sin tabla de migraciones; sin tests; entrenador como texto libre
-  (default 'Hades' en lockes, 'Yo' en leyendas).
+- Sin tabla de migraciones; sin tests. Las columnas `trainer` siguen siendo texto (no FK a `trainers`);
+  la validación contra perfiles está en el backend.

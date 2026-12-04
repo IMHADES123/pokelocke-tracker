@@ -4,6 +4,7 @@ import Navbar from '../components/Navbar';
 import ScoreCard from '../components/ScoreCard';
 import PokemonList from '../components/PokemonList';
 import LivesBadge from '../components/LivesBadge';
+import OwnerFilter, { passes } from '../components/OwnerFilter';
 
 const noop = () => { };
 
@@ -11,6 +12,7 @@ export default function Historial() {
   const [logs, setLogs] = useState([]);
   const [openLog, setOpenLog] = useState(null);
   const [error, setError] = useState('');
+  const [owner, setOwner] = useState('all');
 
   useEffect(() => {
     api.getScoreLogs()
@@ -23,6 +25,8 @@ export default function Historial() {
     api.getScoreLog(id).then(setOpenLog).catch((e) => setError(e.message));
   };
 
+  const shown = logs.filter((l) => passes(owner, l.trainer));
+
   return (
     <>
       <Navbar />
@@ -30,17 +34,18 @@ export default function Historial() {
         <div className="admin-title">
           <h2>Historial de bitácoras</h2>
         </div>
+        <OwnerFilter value={owner} onChange={setOwner} />
         {error && <p className="error" style={{ padding: 0 }}>⚠ {error}</p>}
 
         <div className="admin-list">
-          {logs.length === 0 && (
+          {shown.length === 0 && (
             <p className="muted">
               Aún no hay bitácoras finalizadas. Aparecen aquí cuando marcas su locke
               como Ganado o Perdido.
             </p>
           )}
 
-          {logs.map((l) => {
+          {shown.map((l) => {
             const isOpen = openLog?.id === l.id;
             return (
               <div key={l.id} className={`admin-block ${isOpen ? 'selected' : ''}`}>
