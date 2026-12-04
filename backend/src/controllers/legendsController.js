@@ -1,5 +1,5 @@
 const pool = require('../config/db');
-const { evoLine } = require('../utils/evoLine');
+const { lineFor } = require('../utils/evoLine');
 
 const MIN_POINTS = 1; // puntos mínimos para ser leyenda automática
 
@@ -123,7 +123,7 @@ exports.createLegend = async (req, res) => {
   const b = req.body;
   if (!b.nickname?.trim() || !(b.evo_line || b.species?.trim()))
     return res.status(400).json({ error: 'Nombre y especie son requeridos' });
-  const line = b.evo_line || (await evoLine(b.species));
+  const line = b.evo_line || (await lineFor(b.species));
   const { rows } = await pool.query(
     `INSERT INTO legends (nickname, trainer, evo_line, gender, image_url, extra_points, extra_notes)
      VALUES ($1,$2,$3,$4,$5,$6,$7)

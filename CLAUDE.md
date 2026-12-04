@@ -13,7 +13,7 @@ backend/   Node + Express 5 + pg (CommonJS). Entrada: src/app.js
   src/config/db.js        Pool de Postgres (DATABASE_URL con SSL, o DB_HOST/DB_PORT/DB_USER/DB_PASSWORD/DB_NAME)
   src/routes/*.js         Rutas finas → controladores
   src/controllers/*.js    SQL escrito a mano con parámetros ($1…)
-  src/utils/evoLine.js    Línea evolutiva (primera etapa) vía PokéAPI, con caché en memoria y reintentos
+  src/utils/evoLine.js    Línea evolutiva (primera etapa): reusa la de la BD (lineFor) o consulta PokéAPI con caché y reintentos
   src/utils/series.js     Cálculo de vidas (series Megalocke y vidas propias)
   scripts/backfillLines.js Rellena evo_line de registros viejos
 frontend/  React 19 + Vite 8 + React Router 7 (ESM). Lint: oxlint. Despliegue: Vercel (vercel.json)
@@ -84,8 +84,9 @@ queda abierta (modo local). En producción el frontend muestra un "Gate" pidiend
   - Hardlocke (siempre) / Randomlocke (opcional): vidas propias `start_lives − muertes`.
   - Duallocke (opcional): por entrenador. Las filas de locke traen `series` (entrenador 1) y `series2` (entrenador 2).
   - El frontend decide qué selector mostrar por **nombre** del tipo ('megalocke', 'hardlocke', 'randomlocke').
-- **Línea evolutiva**: el backend la calcula al crear/editar Pokémon; si PokéAPI no responde devuelve 503
-  y no guarda. Evolucionar (`PATCH /scores/pokemon/:pid/evolve`) cambia especie/imagen/tipos pero no la línea.
+- **Línea evolutiva**: el backend la resuelve con `lineFor` (`utils/evoLine.js`): al editar sin cambiar especie
+  conserva la guardada; si la especie ya existe en `score_pokemon`/`champions` reusa su línea; solo para especies
+  nuevas consulta PokéAPI, y si no responde devuelve 503 y no guarda. Evolucionar (`PATCH /scores/pokemon/:pid/evolve`) cambia especie/imagen/tipos pero no la línea.
 - Especies se escriben **en inglés** (como en PokéAPI).
 
 ## API (todas bajo /api)
