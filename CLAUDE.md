@@ -1,6 +1,6 @@
 # PokéLocke Tracker — contexto del proyecto
 
-App web privada para que Miguel (entrenador "Hades") y su novia registren sus retos Locke de Pokémon
+App web privada para que Miguel (entrenador "Hades") y su novia (entrenadora "Kore") registren sus retos Locke de Pokémon
 (Nuzlocke, Hardlocke, Randomlocke, Ruletalocke, Megalocke…): partidas, Hall de la Fama, bitácoras de
 puntuación, vidas compartidas y un ranking histórico de "Leyendas". Todo el texto de la UI, comentarios
 y mensajes de error está en **español**; mantenlo así.
@@ -24,6 +24,7 @@ frontend/  React 19 + Vite 8 + React Router 7 (ESM). Lint: oxlint. Despliegue: V
 database/  SQL sueltos que se aplican a mano, en este orden:
   schema.sql → seed.sql → scores.sql → legends.sql → legends_v2.sql → trainers_v3.sql
   → megalocke_v4.sql → lives_v5.sql → indexes.sql → duallocke_v6.sql
+  → unique_keys_v7.sql
 ```
 
 Comandos: `cd backend && npm run dev` (nodemon, puerto 4000) · `cd frontend && npm run dev` · `npm run lint`.
@@ -50,6 +51,8 @@ queda abierta (modo local). En producción el frontend muestra un "Gate" pidiend
 - `champions` (Hall de la Fama, máx. 6 por entrenador y locke, validado en backend): `trainer`, datos del Pokémon,
   habilidad, naturaleza, resumen, shiny, `evo_line`. Cascade al borrar el locke.
 - `score_logs` (bitácora de un locke, con su `trainer`; único por `(locke_id, lower(trainer))`) → `score_pokemon`: kills, assists, mvps, is_dead, died_at, shiny, evo_line.
+- Claves únicas (`unique_keys_v7.sql`): `legends (lower(trainer), evo_line, lower(nickname))` y
+  `score_pokemon (log_id, evo_line, lower(nickname))`.
 - `legends`: ficha manual (nickname, trainer, evo_line, gender, image_url, extra_points, extra_notes).
   Se une a lo demás **por texto**: `lower(trainer) + evo_line + lower(nickname)`, sin FK.
 - `locke_series`: serie Megalocke (start_lives, bonus_lives, bonus_if_deaths_under, trainer, locke_type_id).
@@ -69,10 +72,12 @@ queda abierta (modo local). En producción el frontend muestra un "Gate" pidiend
 - **Leyendas** (`GET /api/legends`, calculado al vuelo), agrupando por entrenador + línea evolutiva + apodo:
   - 1 punto por cada 100 de score acumulado en todas sus bitácoras (floor).
   - +2 por cada locke distinto donde fue shiny.
-  - Campeón de un locke **ganado**: posición 1→6 puntos … 6→1 punto (posición = orden de id dentro del
-    Hall de ese entrenador en ese locke).
+  - Campeón de un locke **ganado**: posición 1→6 puntos … 6→1 punto. La posición es el ranking que el
+    entrenador le da a su equipo (1 = el que mejor lo hizo en la liga), pero hoy sale del orden de registro
+    (id) dentro del Hall de ese entrenador en ese locke; falta un campo de posición explícito.
   - + extra_points manuales. Aparece si total ≥ 1 o si tiene ficha manual. Orden: total, luego score.
-- **Vidas**: muertes = Pokémon `is_dead` en bitácoras del locke.
+- **Vidas**: muertes = Pokémon `is_dead` en bitácoras del locke. Las muertes solo importan cuando el locke
+  tiene vidas; sin vidas no se registran todas las capturas, así que no se calcula derrota por muertes.
   - Megalocke con serie: `start_lives − muertes de todos sus lockes + bonus`; bonus = bonus_lives por cada
     locke ganado con muertes < bonus_if_deaths_under.
   - Hardlocke (siempre) / Randomlocke (opcional): vidas propias `start_lives − muertes`.
@@ -93,6 +98,12 @@ queda abierta (modo local). En producción el frontend muestra un "Gate" pidiend
 - `legends`: GET / · GET /sources · POST / (upsert por clave) · PUT /:id · DELETE /:id
 - `series`: GET / · POST / · PUT /:id · DELETE /:id
 
+## Usuarios y dispositivos
+
+- Kore usa más el celular y Miguel la computadora: toda pantalla debe verse bien en ambos.
+- Meta: que cada quien tenga su perfil y sus cosas por separado, y pueda ver cómo va el otro
+  (hoy hay una sola clave compartida y el entrenador es texto libre).
+
 ## Convenciones
 
 - Controladores `async` sin try/catch salvo para mapear `23505` (duplicado) a 409; Express 5 propaga los
@@ -103,9 +114,6 @@ queda abierta (modo local). En producción el frontend muestra un "Gate" pidiend
 
 ## Pendientes conocidos (ver plan de mejora)
 
-- Faltan en `database/` los índices únicos que el código usa: `legends (lower(trainer), evo_line, lower(nickname))`
-  (lo exige el `ON CONFLICT` de createLegend) y el de duplicados en `score_pokemon`. `legends_v2.sql` crea uno
-  único solo por `lower(nickname)` que choca con leyendas de distinto entrenador.
 - Sin manejador de errores global ni tabla de migraciones; sin tests; entrenador como texto libre
   (default 'Hades' en lockes, 'Yo' en leyendas).
 - El frontend todavía decide Megalocke/Hardlocke/Randomlocke por nombre del tipo (Duallocke ya usa `max_logs`).
