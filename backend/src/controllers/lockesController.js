@@ -74,6 +74,9 @@ exports.getLockesFull = async (req, res) => {
 
 const low = (t) => (t || '').trim().toLowerCase();
 const MAX_CHAMPIONS = 6;
+const STATUSES = ['en_curso', 'ganado', 'perdido'];
+const badStatus = (s) => s !== undefined && s !== null && !STATUSES.includes(s);
+const STATUS_ERROR = { error: 'Estado inválido: usa en_curso, ganado o perdido' };
 
 // Entrenadores del locke: el segundo solo existe en tipos de dos bitácoras (Duallocke)
 async function trainersFor(body) {
@@ -88,7 +91,8 @@ async function trainersFor(body) {
 
 exports.createLocke = async (req, res) => {
   const { name, locke_type_id, game, status, difficulty, rules, series_id, start_lives } = req.body;
-  if (!name) return res.status(400).json({ error: 'Nombre requerido' });
+  if (!name?.trim()) return res.status(400).json({ error: 'Nombre requerido' });
+  if (badStatus(status)) return res.status(400).json(STATUS_ERROR);
   const tr = await trainersFor(req.body);
   if (tr.error) return res.status(400).json({ error: tr.error });
   const { rows } = await pool.query(
@@ -104,7 +108,8 @@ exports.createLocke = async (req, res) => {
 // Al renombrar un entrenador del locke, sus bitácoras y campeones lo siguen
 exports.updateLocke = async (req, res) => {
   const { name, locke_type_id, game, status, difficulty, rules, series_id, start_lives } = req.body;
-  if (!name) return res.status(400).json({ error: 'Nombre requerido' });
+  if (!name?.trim()) return res.status(400).json({ error: 'Nombre requerido' });
+  if (badStatus(status)) return res.status(400).json(STATUS_ERROR);
   const tr = await trainersFor(req.body);
   if (tr.error) return res.status(400).json({ error: tr.error });
 
@@ -149,6 +154,7 @@ exports.updateLocke = async (req, res) => {
 
 exports.updateStatus = async (req, res) => {
   const { status } = req.body; // ganado | perdido | en_curso
+  if (!STATUSES.includes(status)) return res.status(400).json(STATUS_ERROR);
   const { rows } = await pool.query(
     'UPDATE lockes SET status=$1 WHERE id=$2 RETURNING *',
     [status, req.params.id]

@@ -152,10 +152,15 @@ exports.changeStat = async (req, res) => {
     return res.status(400).json({ error: 'Datos inválidos' });
   const { rows } = await pool.query(
     `UPDATE score_pokemon SET ${field} = GREATEST(0, ${field} + $1)
-     WHERE id = $2 RETURNING *, ${SCORE_SQL}`,
+     WHERE id = $2 AND NOT is_dead RETURNING *, ${SCORE_SQL}`,
     [delta, req.params.pid]
   );
-  if (!rows.length) return res.status(404).json({ error: 'No encontrado' });
+  if (!rows.length) {
+    const dead = await pool.query('SELECT 1 FROM score_pokemon WHERE id = $1 AND is_dead', [req.params.pid]);
+    if (dead.rows.length)
+      return res.status(400).json({ error: 'No puedes sumar estadísticas a un Pokémon muerto' });
+    return res.status(404).json({ error: 'No encontrado' });
+  }
   res.json(rows[0]);
 };
 
