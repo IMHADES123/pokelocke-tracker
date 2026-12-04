@@ -5,6 +5,7 @@ import LockeHeader from '../components/LockeHeader';
 import ChampionCard from '../components/ChampionCard';
 import Modal from '../components/Modal';
 import LockeTypeForm from '../components/LockeTypeForm';
+import OwnerFilter, { passes } from '../components/OwnerFilter';
 
 function LockeSection({ locke }) {
   const [open, setOpen] = useState(false);
@@ -43,6 +44,7 @@ export default function Mostrar() {
   const [activeTypeId, setActiveTypeId] = useState(null);
   const [lockes, setLockes] = useState([]);
   const [error, setError] = useState('');
+  const [owner, setOwner] = useState('all');
 
   useEffect(() => {
     getLockeTypes()
@@ -77,6 +79,8 @@ export default function Mostrar() {
     }
   };
 
+  const shown = lockes.filter((l) => passes(owner, l.trainer, l.trainer2));
+
   return (
     <>
       <Navbar
@@ -85,13 +89,14 @@ export default function Mostrar() {
         onSelect={setActiveTypeId}
         onAddType={() => setTypeModal(true)}
       />
+      <div className="owner-bar"><OwnerFilter value={owner} onChange={setOwner} /></div>
       {error && <p className="error">⚠ {error}</p>}
 
-      {lockes.length === 0 && !error && (
+      {shown.length === 0 && !error && (
         <p className="empty">No hay lockes de este tipo todavía. Créalos en “Administrar”.</p>
       )}
 
-      {lockes.map((locke) => (
+      {shown.map((locke) => (
         <LockeSection key={locke.id} locke={locke} />
       ))}
 

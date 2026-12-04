@@ -151,7 +151,8 @@ a.btn-add { text-decoration: none; display: inline-block; }
   background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 14px 18px;
 }
 .admin-item.selected { border-color: var(--red); }
-.admin-actions { display: flex; gap: 8px; }
+.admin-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.admin-actions button { white-space: nowrap; }
 .admin-champ { display: flex; align-items: center; gap: 14px; }
 .admin-champ img { width: 56px; height: 56px; object-fit: contain; }
 
@@ -306,3 +307,39 @@ a.btn-add { text-decoration: none; display: inline-block; }
   border-radius: 999px; padding: 6px 14px; font-size: 13px;
 }
 .chip.on { border-color: var(--red); color: var(--red); font-weight: 700; }
+/* Perfiles y sesión */
+.login {
+  min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px 16px;
+}
+.login-card {
+  width: 100%; max-width: 420px; background: var(--panel); border: 1px solid var(--border);
+  border-radius: 16px; padding: 28px 24px; display: flex; flex-direction: column; gap: 18px;
+}
+.login-card .error { padding: 0; margin: 0; }
+.login-brand { justify-content: center; }
+.login-card > .muted { text-align: center; margin: 0; }
+.login-profiles { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+.profile {
+  --profile: var(--red);
+  display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 110px;
+  background: var(--bg); color: var(--text); border: 2px solid var(--border);
+  border-radius: 14px; padding: 16px 12px; font-size: 15px; cursor: pointer;
+}
+.profile.active, .profile:hover { border-color: var(--profile); }
+.profile-avatar {
+  width: 52px; height: 52px; border-radius: 50%; background: var(--profile); color: #fff;
+  display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 700;
+}
+.user-chip { display: flex; align-items: center; gap: 8px; }
+.user-chip .profile-avatar { width: 30px; height: 30px; font-size: 14px; }
+.user-chip .btn-ghost { padding: 6px 10px; font-size: 13px; }
+.owner-filter { display: inline-flex; gap: 4px; flex-wrap: wrap; }
+.owner-filter .tab { padding: 6px 12px; }
+.owner-bar { padding: 16px 40px 0; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+@media (max-width: 640px) {
+  .owner-bar { padding: 12px 16px 0; }
+}
+@media (max-width: 640px) {
+  .admin-item-row { flex-direction: column; align-items: stretch; gap: 10px; }
+}

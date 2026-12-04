@@ -5,33 +5,14 @@ import Administrar from './pages/Administrar';
 import Bitacoras from './pages/Bitacoras';
 import Historial from './pages/Historial';
 import Leyendas from './pages/Leyendas';
-import { getKey, setKey } from './api';
+import Login from './pages/Login';
+import { getSession } from './session';
 import Series from './pages/Series';
 
-function Gate({ onOk }) {
-  const [value, setValue] = useState('');
-  const submit = (e) => {
-    e.preventDefault();
-    setKey(value.trim());
-    onOk();
-  };
-  return (
-    <div className="modal-backdrop" style={{ alignItems: 'center' }}>
-      <form className="modal form" onSubmit={submit}>
-        <h3>PokéLocke Tracker</h3>
-        <label>Clave de acceso
-          <input type="password" value={value} onChange={(e) => setValue(e.target.value)} autoFocus />
-        </label>
-        <button className="btn-primary" type="submit">Entrar</button>
-      </form>
-    </div>
-  );
-}
-
 export default function App() {
-  const [ready, setReady] = useState(Boolean(getKey()) || !import.meta.env.PROD);
+  const [session, setSession] = useState(getSession);
 
-  if (!ready) return <Gate onOk={() => setReady(true)} />;
+  if (!session?.token) return <Login onLogin={setSession} />;
 
   return (
     <>

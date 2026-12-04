@@ -4,17 +4,18 @@ const low = (s) => (s || '').trim().toLowerCase();
 
 // Entrenadores de un locke que todavía no tienen bitácora en él
 // (los lockes normales admiten una; el Duallocke, una por cada uno de sus dos entrenadores)
-const freeTrainers = (locke, logs) => {
+const freeTrainers = (locke, logs, me) => {
   const all = (locke.max_logs || 1) > 1 && locke.trainer2
     ? [locke.trainer, locke.trainer2]
     : [locke.trainer];
   const taken = new Set(logs.filter((g) => g.locke_id === locke.id).map((g) => low(g.trainer)));
-  return all.filter((t) => !taken.has(low(t)));
+  // Solo puedes crear tu propia bitácora
+  return all.filter((t) => !taken.has(low(t)) && (!me || low(t) === low(me)));
 };
 
-export default function ScoreLogForm({ lockes, logs = [], onSave, onCancel }) {
+export default function ScoreLogForm({ lockes, logs = [], me, onSave, onCancel }) {
   const options = lockes
-    .map((l) => ({ ...l, free: freeTrainers(l, logs) }))
+    .map((l) => ({ ...l, free: freeTrainers(l, logs, me) }))
     .filter((l) => l.free.length > 0);
 
   const [lockeId, setLockeId] = useState(options[0]?.id || '');

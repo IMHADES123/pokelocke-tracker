@@ -1,16 +1,17 @@
 const router = require('express').Router();
+const { ownsLog, ownsLogPokemon } = require('../middleware/auth');
 const c = require('../controllers/scoresController');
 
 router.get('/logs', c.getLogs);
 router.post('/logs', c.createLog);
 router.get('/logs/:id', c.getLog);
-router.delete('/logs/:id', c.deleteLog);
-router.post('/logs/:id/pokemon', c.addPokemon);
+router.delete('/logs/:id', ownsLog, c.deleteLog);
+router.post('/logs/:id/pokemon', ownsLog, c.addPokemon);
 
-router.put('/pokemon/:pid', c.updatePokemon);
-router.patch('/pokemon/:pid/stat', c.changeStat);
-router.patch('/pokemon/:pid/dead', c.setDead);
-router.delete('/pokemon/:pid', c.deletePokemon);
-router.patch('/pokemon/:pid/evolve', c.evolvePokemon);
+router.put('/pokemon/:pid', ownsLogPokemon, c.updatePokemon);
+router.patch('/pokemon/:pid/stat', ownsLogPokemon, c.changeStat);
+router.patch('/pokemon/:pid/dead', ownsLogPokemon, c.setDead);
+router.delete('/pokemon/:pid', ownsLogPokemon, c.deletePokemon);
+router.patch('/pokemon/:pid/evolve', ownsLogPokemon, c.evolvePokemon);
 
 module.exports = router;

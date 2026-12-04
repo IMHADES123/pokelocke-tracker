@@ -132,7 +132,7 @@ exports.createLegend = async (req, res) => {
        SET gender = EXCLUDED.gender, image_url = EXCLUDED.image_url,
            extra_points = EXCLUDED.extra_points, extra_notes = EXCLUDED.extra_notes
      RETURNING *`,
-    [b.nickname.trim(), (b.trainer || '').trim() || 'Yo', line,
+    [b.nickname.trim(), req.user.name, line,
      b.gender || null, b.image_url || null, Number(b.extra_points) || 0, b.extra_notes || null]
   );
   res.status(201).json(rows[0]);

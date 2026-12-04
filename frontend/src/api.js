@@ -1,17 +1,19 @@
 const API = import.meta.env.VITE_API_URL;
 
-export const getKey = () => localStorage.getItem('access_key') || '';
-export const setKey = (k) => localStorage.setItem('access_key', k);
+import { getSession, clearSession } from './session';
 
 async function request(path, options = {}) {
   const res = await fetch(`${API}${path}`, {
-    headers: { 'Content-Type': 'application/json', 'x-access-key': getKey() },
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${getSession()?.token || ''}`,
+    },
     ...options,
   });
-  if (res.status === 401) {
-    localStorage.removeItem('access_key');
+  if (res.status === 401 && !path.startsWith('/auth/')) {
+    clearSession();
     window.location.reload();
-    throw new Error('Clave incorrecta');
+    throw new Error('Tu sesión expiró');
   }
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
@@ -22,6 +24,11 @@ async function request(path, options = {}) {
 }
 
 const json = (method, body) => ({ method, body: JSON.stringify(body) });
+
+// Perfiles y sesión
+export const getTrainers = () => request('/auth/trainers');
+export const login = (data) => request('/auth/login', json('POST', data));
+export const changePassword = (data) => request('/auth/password', json('PUT', data));
 
 // Catálogos
 export const getLockeTypes = () => request('/catalogs/locke-types');

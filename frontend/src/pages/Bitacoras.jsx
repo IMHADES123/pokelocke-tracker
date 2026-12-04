@@ -8,6 +8,8 @@ import ScorePokemonForm from '../components/ScorePokemonForm';
 import EvolveForm from '../components/EvolveForm';
 import PokemonList from '../components/PokemonList';
 import LivesBadge from '../components/LivesBadge';
+import OwnerFilter, { passes } from '../components/OwnerFilter';
+import { isMine, myName } from '../session';
 
 const MAX_LOGS = 5; // bitácoras en curso por entrenador
 
@@ -20,6 +22,7 @@ export default function Bitacoras() {
   const [pokeModal, setPokeModal] = useState(null); // { data: null | pokemon }
   const [evolveModal, setEvolveModal] = useState(null); // pokemon
   const [error, setError] = useState('');
+  const [owner, setOwner] = useState('all');
 
   const fail = (e) => setError(e.message);
   const loadLogs = () => api.getScoreLogs().then(setLogs).catch(fail);
@@ -36,8 +39,9 @@ export default function Bitacoras() {
   }, []);
 
   // Bitácoras de lockes en curso (cuentan para el límite)
-  const activeLogs = logs.filter((l) => l.locke_status === 'en_curso');
-  const perTrainer = activeLogs.reduce((acc, l) => {
+  const allActive = logs.filter((l) => l.locke_status === 'en_curso');
+  const activeLogs = allActive.filter((l) => passes(owner, l.trainer));
+  const perTrainer = allActive.reduce((acc, l) => {
     acc[l.trainer] = (acc[l.trainer] || 0) + 1;
     return acc;
   }, {});
@@ -142,10 +146,12 @@ export default function Bitacoras() {
   const alive = openLog?.pokemon.filter((p) => !p.is_dead) || [];
   const dead = openLog?.pokemon.filter((p) => p.is_dead) || [];
 
+  const readOnly = openLog ? !isMine(openLog.trainer) : true;
   const renderCard = (p) => (
     <ScoreCard
       key={p.id}
       p={p}
+      readOnly={readOnly}
       onStat={changeStat}
       onEdit={(x) => setPokeModal({ data: x })}
       onEvolve={setEvolveModal}
@@ -171,17 +177,23 @@ export default function Bitacoras() {
             + Nueva bitácora
           </button>
         </div>
+        <OwnerFilter value={owner} onChange={setOwner} />
         {error && <p className="error" style={{ padding: 0 }}>⚠ {error}</p>}
 
         <div className="admin-list">
           {activeLogs.length === 0 && (
             <p className="muted">
-              No tienes bitácoras en curso. Crea una nueva o revisa el Historial.
+              {owner === 'all' || isMine(owner)
+                ? 'No tienes bitácoras en curso. Crea una nueva o revisa el Historial.'
+                : `${owner} no tiene bitácoras en curso.`}
             </p>
           )}
 
           {activeLogs.map((l) => {
             const isOpen = openLog?.id === l.id;
+            const mine = isMine(l.trainer);
+            // El locke se puede cerrar si juegas en él (en un Duallocke, cualquiera de los dos)
+            const canClose = isMine(l.locke_trainer, l.trainer2);
             return (
               <div key={l.id} className={`admin-block ${isOpen ? 'selected' : ''}`}>
                 <div className="admin-item-row">
@@ -194,9 +206,13 @@ export default function Bitacoras() {
                     <LivesBadge series={l.series} />
                   </div>
                   <div className="admin-actions">
-                    <button className="btn-revive" onClick={() => finishLocke(l, 'ganado')}>🏆 Se ganó</button>
-                    <button className="btn-danger" onClick={() => finishLocke(l, 'perdido')}>💀 Se perdió</button>
-                    <button className="btn-danger" onClick={() => removeLog(l)}>Eliminar</button>
+                    {canClose && (
+                      <>
+                        <button className="btn-revive" onClick={() => finishLocke(l, 'ganado')}>🏆 Se ganó</button>
+                        <button className="btn-danger" onClick={() => finishLocke(l, 'perdido')}>💀 Se perdió</button>
+                      </>
+                    )}
+                    {mine && <button className="btn-danger" onClick={() => removeLog(l)}>Eliminar</button>}
                     <button className="toggle-btn" onClick={() => toggle(l.id)}>
                       Pokémon {isOpen ? '▲' : '▼'}
                     </button>
@@ -207,9 +223,11 @@ export default function Bitacoras() {
                   <div className="admin-panel">
                     <div className="admin-panel-head">
                       <span className="muted">Equipo de la bitácora</span>
-                      <button className="btn-primary" onClick={() => setPokeModal({ data: null })}>
-                        + Añadir Pokémon
-                      </button>
+                      {mine && (
+                        <button className="btn-primary" onClick={() => setPokeModal({ data: null })}>
+                          + Añadir Pokémon
+                        </button>
+                      )}
                     </div>
 
                     <h4 className="score-section">Vivos ({alive.length})</h4>
@@ -235,7 +253,7 @@ export default function Bitacoras() {
 
       {logModal && (
         <Modal title="Nueva bitácora" onClose={() => setLogModal(false)}>
-          <ScoreLogForm lockes={activeLockes} logs={logs} onSave={saveLog} onCancel={() => setLogModal(false)} />
+          <ScoreLogForm lockes={activeLockes.filter((l) => isMine(l.trainer, l.trainer2))} me={myName()} logs={logs} onSave={saveLog} onCancel={() => setLogModal(false)} />
         </Modal>
       )}
 
