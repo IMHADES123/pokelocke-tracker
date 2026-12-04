@@ -1,5 +1,5 @@
 const pool = require('../config/db');
-const { evoLine } = require('../utils/evoLine');
+const { lineFor } = require('../utils/evoLine');
 const { withSeries } = require('../utils/series');
 
 // Lista de lockes
@@ -195,7 +195,7 @@ exports.addChampion = async (req, res) => {
     return res.status(400).json({ error: 'nickname, species y type1_id son requeridos' });
   const ct = await championTrainer(req.params.id, req.body.trainer);
   if (ct.error) return res.status(ct.status).json({ error: ct.error });
-  const line = await evoLine(species);
+  const line = await lineFor(species);
   if (!line) {
     return res.status(503).json({
       error: 'No pude consultar PokéAPI para la línea evolutiva. Intenta de nuevo en unos segundos.',
@@ -222,7 +222,7 @@ exports.updateChampion = async (req, res) => {
     return res.status(400).json({ error: 'nickname, species y type1_id son requeridos' });
   const ct = await championTrainer(req.params.id, req.body.trainer, Number(req.params.championId));
   if (ct.error) return res.status(ct.status).json({ error: ct.error });
-  const line = await evoLine(species);
+  const line = await lineFor(species, { table: 'champions', id: req.params.championId });
   if (!line) {
     return res.status(503).json({
       error: 'No pude consultar PokéAPI para la línea evolutiva. Intenta de nuevo en unos segundos.',

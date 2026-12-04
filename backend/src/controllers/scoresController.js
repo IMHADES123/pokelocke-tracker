@@ -1,5 +1,5 @@
 const pool = require('../config/db');
-const { evoLine } = require('../utils/evoLine');
+const { lineFor } = require('../utils/evoLine');
 const { withSeries } = require('../utils/series');
 
 const MAX_ACTIVE_LOGS = 5;
@@ -99,7 +99,7 @@ exports.addPokemon = async (req, res) => {
           kills, assists, mvps } = req.body;
   if (!nickname || !species)
     return res.status(400).json({ error: 'nickname y species son requeridos' });
-  const line = await evoLine(species);
+  const line = await lineFor(species);
   if (!line) return res.status(503).json(NO_LINE);
   try {
     const { rows } = await pool.query(
@@ -124,7 +124,7 @@ exports.updatePokemon = async (req, res) => {
   const { nickname, species, gender, image_url, type1_id, type2_id, kills, assists, mvps, shiny } = req.body;
   if (!nickname || !species)
     return res.status(400).json({ error: 'nickname y species son requeridos' });
-  const line = await evoLine(species);
+  const line = await lineFor(species, { table: 'score_pokemon', id: req.params.pid });
   if (!line) return res.status(503).json(NO_LINE);
   try {
     const { rows } = await pool.query(
