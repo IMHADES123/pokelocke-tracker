@@ -26,6 +26,7 @@ database/  SQL sueltos que se aplican a mano, en este orden:
   schema.sql → seed.sql → scores.sql → legends.sql → legends_v2.sql → trainers_v3.sql
   → megalocke_v4.sql → lives_v5.sql → indexes.sql → duallocke_v6.sql
   → unique_keys_v7.sql → champion_position_v8.sql
+  → lives_mode_v9.sql
 ```
 
 Comandos: `cd backend && npm run dev` (nodemon, puerto 4000) · `cd frontend && npm run dev` · `npm run lint`.
@@ -45,7 +46,8 @@ queda abierta (modo local). En producción el frontend muestra un "Gate" pidiend
 
 ## Modelo de datos
 
-- Catálogos: `locke_types` (name, `uses_lives` = usa series, `max_logs` = 1 o 2 bitácoras), `pokemon_types` (18, con color), `natures` (25).
+- Catálogos: `locke_types` (name, `lives_mode` = none | optional | required | series, `uses_lives` = usa series,
+  `max_logs` = 1 o 2 bitácoras; al crear un tipo desde Mostrar se eligen los tres), `pokemon_types` (18, con color), `natures` (25).
 - `lockes`: name, locke_type_id, game, status (`en_curso` | `ganado` | `perdido`), difficulty, rules,
   `trainer` (texto, default 'Hades'), `trainer2` (solo Duallocke), `series_id` → locke_series,
   `start_lives` (vidas propias; en Duallocke, las de cada entrenador).
@@ -84,7 +86,7 @@ queda abierta (modo local). En producción el frontend muestra un "Gate" pidiend
     locke ganado con muertes < bonus_if_deaths_under.
   - Hardlocke (siempre) / Randomlocke (opcional): vidas propias `start_lives − muertes`.
   - Duallocke (opcional): por entrenador. Las filas de locke traen `series` (entrenador 1) y `series2` (entrenador 2).
-  - El frontend decide qué selector mostrar por **nombre** del tipo ('megalocke', 'hardlocke', 'randomlocke').
+  - El formulario del locke decide qué mostrar por `lives_mode` del tipo (no por su nombre).
 - **Línea evolutiva**: el backend la resuelve con `lineFor` (`utils/evoLine.js`): al editar sin cambiar especie
   conserva la guardada; si la especie ya existe en `score_pokemon`/`champions` reusa su línea; solo para especies
   nuevas consulta PokéAPI, y si no responde devuelve 503 y no guarda. Evolucionar (`PATCH /scores/pokemon/:pid/evolve`) cambia especie/imagen/tipos pero no la línea.
@@ -123,4 +125,3 @@ queda abierta (modo local). En producción el frontend muestra un "Gate" pidiend
 
 - Sin tabla de migraciones; sin tests; entrenador como texto libre
   (default 'Hades' en lockes, 'Yo' en leyendas).
-- El frontend todavía decide Megalocke/Hardlocke/Randomlocke por nombre del tipo (Duallocke ya usa `max_logs`).

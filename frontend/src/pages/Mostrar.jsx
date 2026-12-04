@@ -3,6 +3,8 @@ import { getLockeTypes, getLockesFull, createLockeType } from '../api';
 import Navbar from '../components/Navbar';
 import LockeHeader from '../components/LockeHeader';
 import ChampionCard from '../components/ChampionCard';
+import Modal from '../components/Modal';
+import LockeTypeForm from '../components/LockeTypeForm';
 
 function LockeSection({ locke }) {
   const [open, setOpen] = useState(false);
@@ -61,13 +63,15 @@ export default function Mostrar() {
     return () => { cancelled = true; };
   }, [activeTypeId]);
 
-  const addType = async () => {
-    const name = window.prompt('Nombre del nuevo tipo de locke:');
-    if (!name) return;
+  const [typeModal, setTypeModal] = useState(false);
+
+  const saveType = async (data) => {
     try {
-      const t = await createLockeType(name);
+      const t = await createLockeType(data);
       setLockeTypes((prev) => [...prev, t]);
       setActiveTypeId(t.id);
+      setTypeModal(false);
+      setError('');
     } catch (e) {
       setError(e.message);
     }
@@ -79,7 +83,7 @@ export default function Mostrar() {
         lockeTypes={lockeTypes}
         activeTypeId={activeTypeId}
         onSelect={setActiveTypeId}
-        onAddType={addType}
+        onAddType={() => setTypeModal(true)}
       />
       {error && <p className="error">⚠ {error}</p>}
 
@@ -90,6 +94,12 @@ export default function Mostrar() {
       {lockes.map((locke) => (
         <LockeSection key={locke.id} locke={locke} />
       ))}
+
+      {typeModal && (
+        <Modal title="Nuevo tipo de locke" onClose={() => setTypeModal(false)}>
+          <LockeTypeForm onSave={saveType} onCancel={() => setTypeModal(false)} />
+        </Modal>
+      )}
     </>
   );
 }
