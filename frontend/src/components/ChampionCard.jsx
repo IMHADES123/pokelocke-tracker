@@ -19,6 +19,7 @@ export default function ChampionCard({ champion: c }) {
 
       <div className="card-body">
         <h3>
+          {c.position && <span className="muted" title="Posición en el Hall de la Fama">#{c.position} </span>}
           {c.nickname}{' '}
           {gender && <span style={{ color: gender.color }}>{gender.symbol}</span>}
           {c.shiny && <span title="Shiny"> ✨</span>}

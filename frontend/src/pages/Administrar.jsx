@@ -165,7 +165,7 @@ export default function Administrar() {
                               <img src={c.image_url} alt={c.species} loading="lazy" />
                             )}
                             <div>
-                              <strong>{c.nickname}</strong>
+                              <strong>{c.position ? `#${c.position} ` : ''}{c.nickname}</strong>
                               <p className="muted">{c.species}</p>
                             </div>
                           </div>

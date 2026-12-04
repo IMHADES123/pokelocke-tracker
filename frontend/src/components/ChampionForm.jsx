@@ -17,6 +17,7 @@ export default function ChampionForm({
     summary: initial?.summary || '',
     shiny: initial?.shiny || false,
     trainer: initial?.trainer || defaultTrainer || trainers[0] || '',
+    position: initial?.position || '',
   });
   const [msg, setMsg] = useState('');
   const [loading, setLoading] = useState(false);
@@ -69,18 +70,30 @@ export default function ChampionForm({
       type1_id: Number(f.type1_id),
       type2_id: f.type2_id ? Number(f.type2_id) : null,
       nature_id: f.nature_id ? Number(f.nature_id) : null,
+      position: f.position ? Number(f.position) : null,
     });
   };
 
   return (
     <form className="form" onSubmit={submit}>
-      {trainers.length > 1 && (
-        <label>Hall de la Fama de
-          <select value={f.trainer} onChange={set('trainer')}>
-            {trainers.map((t) => <option key={t} value={t}>{t}</option>)}
+      <div className="form-row">
+        {trainers.length > 1 && (
+          <label>Hall de la Fama de
+            <select value={f.trainer} onChange={set('trainer')}>
+              {trainers.map((t) => <option key={t} value={t}>{t}</option>)}
+            </select>
+          </label>
+        )}
+        <label>Posición (1 = el mejor en la liga)
+          <select value={f.position} onChange={set('position')}>
+            <option value="">{initial ? '— Sin cambiar —' : '— Siguiente libre —'}</option>
+            {[1, 2, 3, 4, 5, 6].map((n) => (
+              <option key={n} value={n}>#{n} · {7 - n} pts de leyenda si se gana</option>
+            ))}
           </select>
         </label>
-      )}
+      </div>
+      <p className="form-msg">Si la posición ya la tiene otro campeón, intercambian lugares.</p>
       <div className="form-row">
         <label>Nombre (apodo)
           <input value={f.nickname} onChange={set('nickname')} required placeholder="Fern" />
