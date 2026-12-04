@@ -22,7 +22,8 @@ frontend/  React 19 + Vite 8 + React Router 7 (ESM). Lint: oxlint. Despliegue: V
   src/components/OwnerFilter.jsx  Filtro "Mío / <el otro> / Todos" + useTrainers() + passes()
   src/pokeapi.js          Autocompletar (imagen normal/shiny, tipos, habilidad) y evoluciones
   src/sections.js         Secciones del menú
-  src/pages/*.jsx         Login, Mostrar, Administrar, Bitacoras, Historial, Leyendas, Series
+  src/pages/*.jsx         Login, Mostrar, Administrar, Bitacoras, Historial, Leyendas, Series, TablaTipos
+  src/data/typeChart.js   Tabla de efectividad de tipos (estática, Gen 6+), usada por /tipos
   src/components/*.jsx    Formularios, tarjetas, modal, navbar
 database/  SQL sueltos que se aplican a mano, en este orden:
   schema.sql → seed.sql → scores.sql → legends.sql → legends_v2.sql → trainers_v3.sql
