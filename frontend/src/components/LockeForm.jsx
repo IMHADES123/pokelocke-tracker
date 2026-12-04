@@ -19,13 +19,13 @@ export default function LockeForm({ initial, lockeTypes, series = [], onSave, on
   const set = (k) => (e) => setF((p) => ({ ...p, [k]: e.target.value }));
 
   const type = lockeTypes.find((t) => t.id === Number(f.locke_type_id));
-  const typeName = norm(type?.name);
   const isDual = (type?.max_logs || 1) > 1; // Duallocke: dos entrenadores
-  const isMega = typeName === 'megalocke';
-  const isHard = typeName === 'hardlocke';
-  const isRandom = typeName === 'randomlocke';
+  // El tipo dice cómo maneja las vidas: none | optional | required | series
+  const livesMode = type?.lives_mode || 'none';
+  const isMega = livesMode === 'series';
+  const isHard = livesMode === 'required';
+  const optionalLives = livesMode === 'optional';
   const presets = isHard ? [10, 15, 20] : [10, 15, 20, 25];
-  const optionalLives = isRandom || isDual;
 
   const options = series.filter(
     (s) =>
@@ -51,7 +51,7 @@ export default function LockeForm({ initial, lockeTypes, series = [], onSave, on
     } else if (isHard || optionalLives) {
       const n = Number(f.start_lives);
       if (n > 0) data.start_lives = n;
-      else if (isHard) data.start_lives = presets[0]; // Hardlocke siempre lleva vidas
+      else if (isHard) data.start_lives = presets[0]; // vidas obligatorias
     }
     onSave(data);
   };
@@ -108,7 +108,7 @@ export default function LockeForm({ initial, lockeTypes, series = [], onSave, on
       {(isHard || optionalLives) && (
         <label>
           Vidas {isDual ? '(opcional, cada entrenador tiene las suyas)'
-            : isRandom ? '(opcional, solo de este locke)' : '(solo de este locke)'}
+            : optionalLives ? '(opcional, solo de este locke)' : '(solo de este locke)'}
           <div className="chips">
             {optionalLives && (
               <button type="button"

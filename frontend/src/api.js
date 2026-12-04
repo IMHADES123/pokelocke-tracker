@@ -27,8 +27,8 @@ const json = (method, body) => ({ method, body: JSON.stringify(body) });
 export const getLockeTypes = () => request('/catalogs/locke-types');
 export const getPokemonTypes = () => request('/catalogs/pokemon-types');
 export const getNatures = () => request('/catalogs/natures');
-export const createLockeType = (name) =>
-  request('/catalogs/locke-types', json('POST', { name }));
+export const createLockeType = (data) =>
+  request('/catalogs/locke-types', json('POST', data));
 
 // Lockes
 export const getLockes = () => request('/lockes');
