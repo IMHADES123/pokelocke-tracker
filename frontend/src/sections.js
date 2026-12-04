@@ -5,4 +5,5 @@ export const SECTIONS = [
   { path: '/historial', label: 'Historial de bitácoras' },
   { path: '/leyendas', label: 'Leyendas' },
   { path: '/series', label: 'Series de vidas' },
+  { path: '/tipos', label: 'Tabla de tipos' },
 ];

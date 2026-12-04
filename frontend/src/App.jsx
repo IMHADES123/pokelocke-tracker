@@ -8,6 +8,7 @@ import Leyendas from './pages/Leyendas';
 import Login from './pages/Login';
 import { getSession } from './session';
 import Series from './pages/Series';
+import TablaTipos from './pages/TablaTipos';
 
 export default function App() {
   const [session, setSession] = useState(getSession);
@@ -23,6 +24,7 @@ export default function App() {
         <Route path="/historial" element={<Historial />} />
         <Route path="/leyendas" element={<Leyendas />} />
         <Route path="/series" element={<Series />} />
+        <Route path="/tipos" element={<TablaTipos />} />
       </Routes>
       <footer className="footer">
         © 2026 PokéLocke Tracker — Diseñado para entrenadores de élite.
