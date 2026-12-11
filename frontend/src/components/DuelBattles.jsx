@@ -82,8 +82,8 @@ function BattleForm({ trainers, initial, onSave, onCancel, onDelete }) {
   const set = (i) => (v) => setRounds((rs) => rs.map((r, j) => (j === i ? v : r)));
   const done = (r) => r.winner && r.survivors >= 1;
   const [r1, r2, r3] = rounds;
-  // La tercera pelea solo hace falta si las dos primeras quedaron 1-1
-  const needThird = done(r1) && done(r2) && r1.winner !== r2.winner;
+  // La tercera pelea (desempate) aparece en cuanto las dos primeras quedan 1-1 por ganador
+  const needThird = !!r1.winner && !!r2.winner && r1.winner !== r2.winner;
   const used = needThird ? rounds : rounds.slice(0, 2);
   const ready = used.every(done);
   const winner = ready ? (needThird ? r3.winner : r1.winner) : null;
