@@ -54,11 +54,14 @@ function StatRow({ s, p, readOnly, onStat }) {
   );
 }
 
-export default function ScoreCard({ p, onStat, onEdit, onDead, onEvolve, readOnly }) {
+// readOnly: no es tuyo (sin botones). closed: locke terminado (Historial): solo ficha y evolución.
+// highlight: resaltado al llegar desde Leyendas.
+export default function ScoreCard({ p, onStat, onEdit, onDead, onEvolve, readOnly, closed, highlight }) {
   const gender = GENDER[p.gender];
 
   return (
-    <article className={`card score-card ${p.is_dead ? 'dead' : ''}`}>
+    <article id={`poke-${p.id}`}
+      className={`card score-card ${p.is_dead ? 'dead' : ''} ${highlight ? 'highlight' : ''}`}>
       <div className="card-image score-image">
         {p.image_url && <ZoomImage src={p.image_url} alt={p.species} caption={`${p.nickname} (${p.species})`} loading="lazy" />}
       </div>
@@ -79,7 +82,7 @@ export default function ScoreCard({ p, onStat, onEdit, onDead, onEvolve, readOnl
 
         <div className="score-stats">
           {STATS.map((s) => (
-            <StatRow key={s.key} s={s} p={p} readOnly={readOnly} onStat={onStat} />
+            <StatRow key={s.key} s={s} p={p} readOnly={readOnly || closed} onStat={onStat} />
           ))}
         </div>
 
@@ -91,10 +94,8 @@ export default function ScoreCard({ p, onStat, onEdit, onDead, onEvolve, readOnl
         {!readOnly && (
           <div className="score-actions">
             <button className="btn-ghost" onClick={() => onEdit(p)}>Editar ficha</button>
-            <button className="btn-ghost" onClick={() => onEvolve(p)} disabled={p.is_dead}>
-              Evolución
-            </button>
-            {p.is_dead ? (
+            <button className="btn-ghost" onClick={() => onEvolve(p)}>Evolución</button>
+            {closed ? null : p.is_dead ? (
               <button className="btn-revive" onClick={() => onDead(p, false)}>Revivir</button>
             ) : (
               <button className="btn-danger" onClick={() => onDead(p, true)}>Murió</button>

@@ -100,7 +100,11 @@ y para eso necesita la `ACCESS_KEY` del servidor (si está definida). Un 401 en 
   Ganar/perder el locke lo cierra para los dos. Renombrar un entrenador del locke actualiza sus bitácoras y campeones.
 - El **entrenador** de un Pokémon (para Leyendas) es el de su bitácora (`score_logs.trainer`) o su campeón
   (`champions.trainer`), no el del locke.
-  Cerrar el locke (Se ganó / Se perdió) la manda al Historial (solo lectura).
+  Cerrar el locke (Se ganó / Se perdió) la manda al Historial.
+- **Pokémon congelados** (muertos, o de un locke terminado en el Historial): el dueño puede editar su ficha
+  (nombre, especie, género, imagen, tipos) y evolucionarlo, pero **no gana puntos**: `updatePokemon`
+  conserva kills, asistencias, MVP y shiny (`pokeState`). En el Historial no hay stats, Murió/Revivir,
+  añadir ni borrar; el backend rechaza stats, muertes y Pokémon nuevos si el locke no está `en_curso`.
 - **Leyendas** (`GET /api/legends`, calculado al vuelo), agrupando por entrenador + línea evolutiva + apodo:
   - 1 punto por cada 100 de score acumulado en todas sus bitácoras (floor).
   - +2 por cada locke distinto donde fue shiny.
@@ -109,6 +113,8 @@ y para eso necesita la `ACCESS_KEY` del servidor (si está definida). Un 401 en 
     en la liga). Se elige en el formulario; si está ocupada, los dos campeones intercambian lugar; sin elegir
     toma la primera libre. Los campeones se listan por posición.
   - + extra_points manuales. Aparece si total ≥ 1 o si tiene ficha manual. Orden: total, luego score.
+  - En el Detalle, cada bitácora es un enlace a `/bitacoras` (o `/historial` si el locke terminó)
+    `?log=<id>&p=<pokemon>`: abre esa bitácora y resalta al Pokémon (`useFocusPokemon.js`).
 - **Combates al mejor de 3** (Duallocke): se ven en la bitácora de cada entrenador (y en el Historial, solo lectura)
   con marcador, tabla tipo liga y lista (`components/DuelBattles.jsx`). Orden de la tabla: más victorias, luego más
   victorias 2-0, luego más Pokémon vivos sumando las peleas que ganó. Cualquiera de los dos registra/edita/borra,

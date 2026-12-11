@@ -1,11 +1,16 @@
 import { useEffect, useState } from 'react';
 import * as api from '../api';
 import Navbar from '../components/Navbar';
+import Modal from '../components/Modal';
 import ScoreCard from '../components/ScoreCard';
+import ScorePokemonForm from '../components/ScorePokemonForm';
+import EvolveForm from '../components/EvolveForm';
 import PokemonList from '../components/PokemonList';
 import LivesBadge from '../components/LivesBadge';
 import DuelBattles from '../components/DuelBattles';
 import OwnerFilter, { passes } from '../components/OwnerFilter';
+import { isMine } from '../session';
+import useFocusPokemon from '../useFocusPokemon';
 
 const noop = () => { };
 
@@ -14,16 +19,46 @@ export default function Historial() {
   const [openLog, setOpenLog] = useState(null);
   const [error, setError] = useState('');
   const [owner, setOwner] = useState('all');
+  const [pokemonTypes, setPokemonTypes] = useState([]);
+  const [pokeModal, setPokeModal] = useState(null); // pokemon a editar
+  const [evolveModal, setEvolveModal] = useState(null); // pokemon a evolucionar
+
+  const fail = (e) => setError(e.message);
+  const loadLog = (id) => api.getScoreLog(id).then(setOpenLog).catch(fail);
+  const focus = useFocusPokemon(openLog, loadLog); // al llegar desde Leyendas
 
   useEffect(() => {
     api.getScoreLogs()
       .then((l) => setLogs(l.filter((x) => x.locke_status !== 'en_curso')))
-      .catch((e) => setError(e.message));
+      .catch(fail);
+    api.getPokemonTypes().then(setPokemonTypes).catch(fail);
   }, []);
 
   const toggle = (id) => {
     if (openLog?.id === id) return setOpenLog(null);
-    api.getScoreLog(id).then(setOpenLog).catch((e) => setError(e.message));
+    loadLog(id);
+  };
+
+  // En el Historial solo se corrige la ficha (nombre, especie, imagen…) y la evolución:
+  // el backend conserva kills, asistencias, MVP y shiny para que no gane puntos
+  const savePokemon = async (form) => {
+    try {
+      await api.updateScorePokemon(pokeModal.id, form);
+      setPokeModal(null);
+      setError('');
+      loadLog(openLog.id);
+    } catch (e) {
+      fail(e);
+      window.alert(e.message);
+    }
+  };
+
+  const saveEvolution = async (data) => {
+    try {
+      await api.evolveScorePokemon(evolveModal.id, data);
+      setEvolveModal(null);
+      loadLog(openLog.id);
+    } catch (e) { fail(e); }
   };
 
   const shown = logs.filter((l) => passes(owner, l.trainer));
@@ -70,16 +105,19 @@ export default function Historial() {
                     {openLog.trainer2 && <DuelBattles lockeId={openLog.locke_id} />}
                     <PokemonList
                       items={openLog.pokemon}
+                      focusId={focus}
                       empty="Esta bitácora no tiene Pokémon."
                       render={(p) => (
                         <ScoreCard
                           key={p.id}
                           p={p}
-                          readOnly
+                          readOnly={!isMine(openLog.trainer)}
+                          closed
+                          highlight={p.id === focus}
                           onStat={noop}
-                          onEdit={noop}
+                          onEdit={setPokeModal}
                           onDead={noop}
-                          onEvolve={noop}
+                          onEvolve={setEvolveModal}
                         />
                       )}
                     />
@@ -90,6 +128,29 @@ export default function Historial() {
           })}
         </div>
       </main>
+
+      {pokeModal && (
+        <Modal title="Editar ficha" onClose={() => setPokeModal(null)}>
+          <ScorePokemonForm
+            initial={pokeModal}
+            frozen
+            pokemonTypes={pokemonTypes}
+            onSave={savePokemon}
+            onCancel={() => setPokeModal(null)}
+          />
+        </Modal>
+      )}
+
+      {evolveModal && (
+        <Modal title="Evolucionar" onClose={() => setEvolveModal(null)}>
+          <EvolveForm
+            pokemon={evolveModal}
+            pokemonTypes={pokemonTypes}
+            onSave={saveEvolution}
+            onCancel={() => setEvolveModal(null)}
+          />
+        </Modal>
+      )}
     </>
   );
 }

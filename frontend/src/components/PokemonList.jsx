@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 const PAGE = 20;
 
@@ -9,7 +9,8 @@ const SORTS = {
   recent: { label: 'Más recientes', fn: (a, b) => b.id - a.id },
 };
 
-export default function PokemonList({ items, render, empty }) {
+// focusId: Pokémon que debe quedar a la vista (al llegar desde Leyendas)
+export default function PokemonList({ items, render, empty, focusId }) {
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState('score');
   const [limit, setLimit] = useState(PAGE);
@@ -21,6 +22,16 @@ export default function PokemonList({ items, render, empty }) {
         !q || p.nickname.toLowerCase().includes(q) || p.species.toLowerCase().includes(q))
       .sort(SORTS[sort].fn);
   }, [items, query, sort]);
+
+  // Si el Pokémon buscado quedó fuera (búsqueda o "Ver más"), se muestra
+  useEffect(() => {
+    if (!focusId) return;
+    const all = [...items].sort(SORTS[sort].fn);
+    const i = all.findIndex((p) => p.id === focusId);
+    if (i < 0) return;
+    setQuery('');
+    setLimit((l) => Math.max(l, Math.ceil((i + 1) / PAGE) * PAGE));
+  }, [focusId, items]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (items.length === 0) return <p className="muted">{empty}</p>;
 

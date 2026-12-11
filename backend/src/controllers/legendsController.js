@@ -13,7 +13,7 @@ exports.getLegends = async (req, res) => {
     pool.query(`
       SELECT p.id, p.nickname, p.species, p.evo_line, p.gender, p.image_url, p.shiny,
              (p.kills + p.assists * 0.5 + p.mvps * 3)::float AS score,
-             s.name AS log_name, s.locke_id, s.trainer
+             s.name AS log_name, s.id AS log_id, s.locke_id, s.trainer, l.status AS locke_status
       FROM score_pokemon p
       JOIN score_logs s ON s.id = p.log_id
       JOIN lockes l ON l.id = s.locke_id

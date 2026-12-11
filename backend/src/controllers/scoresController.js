@@ -96,7 +96,28 @@ exports.deleteLog = async (req, res) => {
 };
 
 // ---------- Pokémon de la bitácora ----------
+const CLOSED = {
+  error: 'El locke ya terminó: en el Historial solo se edita la ficha y la evolución (sin puntos)',
+};
+
+// Estado del Pokémon y de su locke. "Congelado" = muerto o de un locke terminado (Historial):
+// se puede editar su ficha, pero no gana puntos (kills, asistencias, MVP y shiny no cambian).
+const pokeState = async (pid) => {
+  const { rows } = await pool.query(`
+    SELECT p.kills, p.assists, p.mvps, p.shiny, p.is_dead, l.status
+    FROM score_pokemon p
+    JOIN score_logs s ON s.id = p.log_id JOIN lockes l ON l.id = s.locke_id
+    WHERE p.id = $1`, [pid]);
+  const st = rows[0];
+  if (st) st.frozen = st.is_dead || st.status !== 'en_curso';
+  return st;
+};
+
 exports.addPokemon = async (req, res) => {
+  const open = await pool.query(`
+    SELECT l.status FROM score_logs s JOIN lockes l ON l.id = s.locke_id WHERE s.id = $1`, [req.params.id]);
+  if (open.rows[0]?.status !== 'en_curso')
+    return res.status(400).json({ error: 'Solo puedes añadir Pokémon a bitácoras de lockes en curso' });
   const { nickname, species, gender, image_url, type1_id, type2_id, shiny,
           kills, assists, mvps } = req.body;
   if (!nickname || !species)
@@ -123,9 +144,14 @@ exports.addPokemon = async (req, res) => {
 };
 
 exports.updatePokemon = async (req, res) => {
-  const { nickname, species, gender, image_url, type1_id, type2_id, kills, assists, mvps, shiny } = req.body;
+  const { nickname, species, gender, image_url, type1_id, type2_id } = req.body;
+  let { kills, assists, mvps, shiny } = req.body;
   if (!nickname || !species)
     return res.status(400).json({ error: 'nickname y species son requeridos' });
+  const st = await pokeState(req.params.pid);
+  if (!st) return res.status(404).json({ error: 'No encontrado' });
+  // Muerto o del Historial: se conserva lo que da puntos
+  if (st.frozen) ({ kills, assists, mvps, shiny } = st);
   const line = await lineFor(species, { table: 'score_pokemon', id: req.params.pid });
   if (!line) return res.status(503).json(NO_LINE);
   try {
@@ -152,6 +178,8 @@ exports.changeStat = async (req, res) => {
   const delta = Number(req.body.delta);
   if (!STAT_FIELDS.includes(field) || !Number.isInteger(delta) || delta === 0 || Math.abs(delta) > 1000)
     return res.status(400).json({ error: 'Datos inválidos' });
+  const st = await pokeState(req.params.pid);
+  if (st && st.status !== 'en_curso') return res.status(400).json(CLOSED);
   const { rows } = await pool.query(
     `UPDATE score_pokemon SET ${field} = GREATEST(0, ${field} + $1)
      WHERE id = $2 AND NOT is_dead RETURNING *, ${SCORE_SQL}`,
@@ -169,6 +197,9 @@ exports.changeStat = async (req, res) => {
 // Marcar muerto / revivir
 exports.setDead = async (req, res) => {
   const dead = !!req.body.is_dead;
+  const st = await pokeState(req.params.pid);
+  if (!st) return res.status(404).json({ error: 'No encontrado' });
+  if (st.status !== 'en_curso') return res.status(400).json(CLOSED);
   const { rows } = await pool.query(
     `UPDATE score_pokemon
      SET is_dead = $1::boolean, died_at = CASE WHEN $1::boolean THEN NOW() ELSE NULL END
