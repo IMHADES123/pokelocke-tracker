@@ -29,7 +29,7 @@ database/  SQL sueltos que se aplican a mano, en este orden:
   schema.sql → seed.sql → scores.sql → legends.sql → legends_v2.sql → trainers_v3.sql
   → megalocke_v4.sql → lives_v5.sql → indexes.sql → duallocke_v6.sql
   → unique_keys_v7.sql → champion_position_v8.sql
-  → lives_mode_v9.sql → trainers_v10.sql
+  → lives_mode_v9.sql → trainers_v10.sql → duel_battles_v11.sql
 ```
 
 Comandos: `cd backend && npm run dev` (nodemon, puerto 4000) · `cd frontend && npm run dev` · `npm run lint`.
@@ -67,6 +67,8 @@ y para eso necesita la `ACCESS_KEY` del servidor (si está definida). Un 401 en 
 - `score_logs` (bitácora de un locke, con su `trainer`; único por `(locke_id, lower(trainer))`) → `score_pokemon`: kills, assists, mvps, is_dead, died_at, shiny, evo_line.
 - Claves únicas (`unique_keys_v7.sql`): `legends (lower(trainer), evo_line, lower(nickname))` y
   `score_pokemon (log_id, evo_line, lower(nickname))`.
+- `duel_battles` (solo Duallocke): combates al mejor de 3 entre los dos entrenadores del locke: `winner`,
+  `loser_rounds` (0 = 2-0, 1 = 2-1), `survivors` (1..6, vivos del ganador), `note`. Cascade al borrar el locke.
 - `legends`: ficha manual (nickname, trainer, evo_line, gender, image_url, extra_points, extra_notes).
   Se une a lo demás **por texto**: `lower(trainer) + evo_line + lower(nickname)`, sin FK.
 - `locke_series`: serie Megalocke (start_lives, bonus_lives, bonus_if_deaths_under, trainer, locke_type_id).
@@ -91,6 +93,10 @@ y para eso necesita la `ACCESS_KEY` del servidor (si está definida). Un 401 en 
     en la liga). Se elige en el formulario; si está ocupada, los dos campeones intercambian lugar; sin elegir
     toma la primera libre. Los campeones se listan por posición.
   - + extra_points manuales. Aparece si total ≥ 1 o si tiene ficha manual. Orden: total, luego score.
+- **Combates al mejor de 3** (Duallocke): se ven en la bitácora de cada entrenador (y en el Historial, solo lectura)
+  con marcador, tabla tipo liga y lista (`components/DuelBattles.jsx`). Orden de la tabla: más victorias, luego más
+  victorias 2-0, luego más Pokémon vivos sumados en sus victorias. Cualquiera de los dos registra/edita/borra,
+  solo con el locke `en_curso`.
 - **Vidas**: muertes = Pokémon `is_dead` en bitácoras del locke. Las muertes solo importan cuando el locke
   tiene vidas; sin vidas no se registran todas las capturas, así que no se calcula derrota por muertes.
   - Megalocke con serie: `start_lives − muertes de todos sus lockes + bonus`; bonus = bonus_lives por cada
@@ -107,7 +113,7 @@ y para eso necesita la `ACCESS_KEY` del servidor (si está definida). Un 401 en 
 
 - `catalogs`: GET pokemon-types, natures, locke-types · POST locke-types
 - `lockes`: GET / · GET /full?type_id= · GET /:id · POST / · PUT /:id · PATCH /:id/status · DELETE /:id ·
-  POST/PUT/DELETE /:id/champions[/:championId]
+  POST/PUT/DELETE /:id/champions[/:championId] · GET/POST /:id/battles · PUT/DELETE /:id/battles/:battleId
 - `scores`: GET/POST /logs · GET/DELETE /logs/:id · POST /logs/:id/pokemon · PUT /pokemon/:pid ·
   PATCH /pokemon/:pid/stat {field, delta} · PATCH /pokemon/:pid/dead {is_dead} · PATCH /pokemon/:pid/evolve ·
   DELETE /pokemon/:pid
