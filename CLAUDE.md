@@ -34,7 +34,7 @@ database/  SQL sueltos que se aplican a mano, en este orden:
   → megalocke_v4.sql → lives_v5.sql → indexes.sql → duallocke_v6.sql
   → unique_keys_v7.sql → champion_position_v8.sql
   → lives_mode_v9.sql → trainers_v10.sql → duel_battles_v11.sql
-  → duel_rounds_v12.sql → female_images_v13.sql
+  → duel_rounds_v12.sql → female_images_v13.sql → legend_images_v14.sql
 ```
 
 Comandos: `cd backend && npm run dev` (nodemon, puerto 4000) · `cd frontend && npm run dev` · `npm run lint`.
@@ -77,7 +77,14 @@ y para eso necesita la `ACCESS_KEY` del servidor (si está definida). Un 401 en 
   en combates viejos (antes de v12). Cascade al borrar el locke.
 - `duel_rounds` → duel_battles: las 2 o 3 peleas del combate (`round_no`, `winner`, `survivors` 1..6 = vivos de
   quien ganó esa pelea). 2-0 = las dos primeras del mismo; 1-1 exige la tercera.
-- `legends`: ficha manual (nickname, trainer, evo_line, gender, image_url, extra_points, extra_notes).
+- `legends`: ficha manual (nickname, trainer, evo_line, gender, extra_points, extra_notes, `custom_image`).
+  `image_url` quedó sin uso (v14 la copió a `custom_image`).
+- **Imagen personalizada** (botón "Personalizar leyenda", solo en las propias): `custom_image` es una URL externa
+  o `/api/legend-images/<id>?v=<n>` si se subió un archivo (el frontend lo achica a 512 px WEBP; GIF tal cual,
+  máx. 1.5 MB). Las subidas viven en `legend_images` (bytea, en Postgres); `GET /api/legend-images/:id` es
+  pública porque las `<img>` no mandan token. La leyenda muestra `custom_image` o, si no hay, la imagen del
+  último registro (PokéAPI). Ningún proceso automático (autocompletar, imágenes de hembra, evolucionar,
+  Editar leyenda) toca `custom_image`; si la leyenda era automática, personalizarla le crea la ficha.
   Se une a lo demás **por texto**: `lower(trainer) + evo_line + lower(nickname)`, sin FK.
 - `locke_series`: serie Megalocke (start_lives, bonus_lives, bonus_if_deaths_under, trainer, locke_type_id).
 
@@ -132,7 +139,8 @@ y para eso necesita la `ACCESS_KEY` del servidor (si está definida). Un 401 en 
 - `scores`: GET/POST /logs · GET/DELETE /logs/:id · POST /logs/:id/pokemon · PUT /pokemon/:pid ·
   PATCH /pokemon/:pid/stat {field, delta} · PATCH /pokemon/:pid/dead {is_dead} · PATCH /pokemon/:pid/evolve ·
   DELETE /pokemon/:pid
-- `legends`: GET / · GET /sources · POST / (upsert por clave) · PUT /:id · DELETE /:id
+- `legends`: GET / · GET /sources · POST / (upsert por clave) · PUT /image {nickname, evo_line, url | data} · PUT /:id · DELETE /:id
+- `legend-images`: GET /:id (pública, imagen subida de una leyenda)
 - `series`: GET / · POST / · PUT /:id · DELETE /:id
 
 ## Usuarios y dispositivos

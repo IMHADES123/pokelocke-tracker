@@ -79,7 +79,9 @@ exports.getLegends = async (req, res) => {
       evo_line: g.line,
       extra_points: extra,
       extra_notes: g.manual?.extra_notes || null,
-      image_url: g.manual?.image_url || latest?.image_url || null,
+      // La personalizada manda; si no hay, la del último registro (PokéAPI)
+      image_url: g.manual?.custom_image || latest?.image_url || null,
+      custom_image: g.manual?.custom_image || null,
       gender: g.manual?.gender || latest?.gender || null,
       species: [...new Set([...runs, ...halls].map((x) => x.species))],
       shiny: shiny_count > 0,
@@ -126,26 +128,26 @@ exports.createLegend = async (req, res) => {
     return res.status(400).json({ error: 'Nombre y especie son requeridos' });
   const line = b.evo_line || (await lineFor(b.species));
   const { rows } = await pool.query(
-    `INSERT INTO legends (nickname, trainer, evo_line, gender, image_url, extra_points, extra_notes)
-     VALUES ($1,$2,$3,$4,$5,$6,$7)
+    `INSERT INTO legends (nickname, trainer, evo_line, gender, extra_points, extra_notes)
+     VALUES ($1,$2,$3,$4,$5,$6)
      ON CONFLICT (lower(trainer), evo_line, lower(nickname)) DO UPDATE
-       SET gender = EXCLUDED.gender, image_url = EXCLUDED.image_url,
+       SET gender = EXCLUDED.gender,
            extra_points = EXCLUDED.extra_points, extra_notes = EXCLUDED.extra_notes
      RETURNING *`,
     [b.nickname.trim(), req.user.name, line,
-     b.gender || null, b.image_url || null, Number(b.extra_points) || 0, b.extra_notes || null]
+     b.gender || null, Number(b.extra_points) || 0, b.extra_notes || null]
   );
   res.status(201).json(rows[0]);
 };
 
-// La clave (entrenador + línea + nombre) no se edita; solo gender, imagen y extras
+// La clave (entrenador + línea + nombre) no se edita; solo gender y extras.
+// La imagen personalizada va aparte (setCustomImage) para que nada más la pise.
 exports.updateLegend = async (req, res) => {
   const b = req.body;
   const { rows } = await pool.query(
-    `UPDATE legends SET gender=$1, image_url=$2, extra_points=$3, extra_notes=$4
-     WHERE id=$5 RETURNING *`,
-    [b.gender || null, b.image_url || null, Number(b.extra_points) || 0, b.extra_notes || null,
-     req.params.id]
+    `UPDATE legends SET gender=$1, extra_points=$2, extra_notes=$3
+     WHERE id=$4 RETURNING *`,
+    [b.gender || null, Number(b.extra_points) || 0, b.extra_notes || null, req.params.id]
   );
   if (!rows.length) return res.status(404).json({ error: 'No encontrada' });
   res.json(rows[0]);
@@ -154,4 +156,74 @@ exports.updateLegend = async (req, res) => {
 exports.deleteLegend = async (req, res) => {
   await pool.query('DELETE FROM legends WHERE id = $1', [req.params.id]);
   res.status(204).end();
+};
+
+// ── Imagen personalizada ("Personalizar leyenda") ──
+const MAX_IMAGE = 1.5 * 1024 * 1024; // 1.5 MB ya decodificada
+const DATA_URL = /^data:(image\/(?:png|jpeg|webp|gif));base64,([A-Za-z0-9+/=]+)$/;
+
+// Body: { nickname, evo_line, url } o { nickname, evo_line, data: 'data:image/...;base64,...' }.
+// url y data vacíos = quitar la personalizada (vuelve a la de PokéAPI).
+// Si la leyenda aún no tiene ficha manual (automática), la crea con la clave del usuario.
+exports.setCustomImage = async (req, res) => {
+  const b = req.body;
+  if (!b.nickname?.trim() || !b.evo_line?.trim())
+    return res.status(400).json({ error: 'Falta el nombre o la línea evolutiva de la leyenda' });
+
+  const url = (b.url || '').trim();
+  let upload = null;
+  if (b.data) {
+    const m = DATA_URL.exec(b.data);
+    if (!m) return res.status(400).json({ error: 'La imagen debe ser PNG, JPG, WEBP o GIF' });
+    upload = { mime: m[1], bytes: Buffer.from(m[2], 'base64') };
+    if (upload.bytes.length > MAX_IMAGE)
+      return res.status(400).json({ error: 'La imagen pesa demasiado (máximo 1.5 MB)' });
+  } else if (url && (!/^https?:\/\//i.test(url) || url.length > 2000)) {
+    return res.status(400).json({ error: 'La URL debe empezar con http:// o https://' });
+  }
+
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const { rows } = await client.query(
+      `INSERT INTO legends (nickname, trainer, evo_line) VALUES ($1,$2,$3)
+       ON CONFLICT (lower(trainer), evo_line, lower(nickname)) DO UPDATE SET nickname = legends.nickname
+       RETURNING id`,
+      [b.nickname.trim(), req.user.name, b.evo_line.trim()]
+    );
+    const id = rows[0].id;
+    let custom = url || null;
+    if (upload) {
+      await client.query(
+        `INSERT INTO legend_images (legend_id, mime, data, updated_at) VALUES ($1,$2,$3,NOW())
+         ON CONFLICT (legend_id) DO UPDATE
+           SET mime = EXCLUDED.mime, data = EXCLUDED.data, updated_at = NOW()`,
+        [id, upload.mime, upload.bytes]
+      );
+      custom = `/api/legend-images/${id}?v=${Date.now()}`; // ?v= para que no se vea la vieja en caché
+    } else {
+      await client.query('DELETE FROM legend_images WHERE legend_id = $1', [id]);
+    }
+    const upd = await client.query(
+      'UPDATE legends SET custom_image = $1 WHERE id = $2 RETURNING *', [custom, id]
+    );
+    await client.query('COMMIT');
+    res.json(upd.rows[0]);
+  } catch (e) {
+    await client.query('ROLLBACK');
+    throw e;
+  } finally {
+    client.release();
+  }
+};
+
+// Pública (las <img> no mandan el token): solo devuelve la imagen subida de una leyenda
+exports.getLegendImage = async (req, res) => {
+  const { rows } = await pool.query(
+    'SELECT mime, data FROM legend_images WHERE legend_id = $1', [req.params.id]
+  );
+  if (!rows.length) return res.status(404).json({ error: 'Imagen no encontrada' });
+  res.set('Content-Type', rows[0].mime);
+  res.set('Cache-Control', 'public, max-age=31536000, immutable');
+  res.send(rows[0].data);
 };
