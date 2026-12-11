@@ -131,6 +131,7 @@ a.btn-add { text-decoration: none; display: inline-block; }
   padding: 10px 18px; border-radius: 8px; font-size: 14px; font-weight: 600;
 }
 .btn-primary:disabled { opacity: .4; cursor: not-allowed; }
+.form input:disabled { opacity: .5; cursor: not-allowed; }
 .btn-ghost {
   background: transparent; color: var(--text); border: 1px solid var(--border);
   padding: 8px 14px; border-radius: 8px; font-size: 14px;
@@ -248,6 +249,12 @@ a.btn-add { text-decoration: none; display: inline-block; }
 .score-image { height: 150px; }
 .score-card.dead { opacity: .65; }
 .score-card.dead .score-image img { filter: grayscale(1); }
+/* Pokémon al que se llega desde el Detalle de una leyenda */
+.score-card.highlight { opacity: 1; animation: poke-focus 1.2s ease-in-out 3; }
+@keyframes poke-focus {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 196, 0, 0); }
+  50% { box-shadow: 0 0 0 3px #ffc400, 0 0 24px rgba(255, 196, 0, .45); }
+}
 
 .score-stats { border-top: 1px solid var(--border); padding-top: 12px; display: flex; flex-direction: column; gap: 8px; }
 .score-row { display: flex; justify-content: space-between; align-items: center; font-size: 14px; }
@@ -285,6 +292,8 @@ a.btn-add { text-decoration: none; display: inline-block; }
   font-weight: 700; color: #eab308; font-size: 18px;
 }
 .legend-note { font-size: 12px; margin-top: 4px; }
+.legend-link { color: inherit; text-decoration: underline dotted; text-underline-offset: 3px; }
+.legend-link:hover { color: #ffc400; }
 .score-actions { flex-wrap: wrap; }
 .list-toolbar { display: flex; gap: 10px; margin: 8px 0 14px; flex-wrap: wrap; }
 .list-toolbar input, .list-toolbar select {

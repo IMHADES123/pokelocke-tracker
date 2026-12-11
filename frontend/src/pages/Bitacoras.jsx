@@ -12,6 +12,7 @@ import DuelBattles from '../components/DuelBattles';
 import OwnerFilter, { passes } from '../components/OwnerFilter';
 import { isMine, myName } from '../session';
 import useOnSync from '../useOnSync';
+import useFocusPokemon from '../useFocusPokemon';
 
 const MAX_LOGS = 5; // bitácoras en curso por entrenador
 
@@ -37,6 +38,7 @@ export default function Bitacoras() {
       })
       .catch(fail);
   const loadLog = (id) => api.getScoreLog(id).then(setOpenLog).catch(fail);
+  const focus = useFocusPokemon(openLog, loadLog); // al llegar desde Leyendas
   const loadActiveLockes = () =>
     api.getLockes()
       .then((l) => setActiveLockes(l.filter((x) => x.status === 'en_curso')))
@@ -168,6 +170,7 @@ export default function Bitacoras() {
       key={p.id}
       p={p}
       readOnly={readOnly}
+      highlight={p.id === focus}
       onStat={changeStat}
       onEdit={(x) => setPokeModal({ data: x })}
       onEvolve={setEvolveModal}
@@ -251,6 +254,7 @@ export default function Bitacoras() {
                     <h4 className="score-section">Vivos ({alive.length})</h4>
                     <PokemonList
                       items={alive}
+                      focusId={focus}
                       empty="No hay Pokémon vivos."
                       render={renderCard}
                     />
@@ -258,6 +262,7 @@ export default function Bitacoras() {
                     <h4 className="score-section">💀 Muertos ({dead.length})</h4>
                     <PokemonList
                       items={dead}
+                      focusId={focus}
                       empty="Nadie ha muerto todavía."
                       render={renderCard}
                     />
@@ -282,6 +287,7 @@ export default function Bitacoras() {
         >
           <ScorePokemonForm
             initial={pokeModal.data}
+            frozen={!!pokeModal.data?.is_dead}
             pokemonTypes={pokemonTypes}
             onSave={savePokemon}
             onCancel={() => setPokeModal(null)}

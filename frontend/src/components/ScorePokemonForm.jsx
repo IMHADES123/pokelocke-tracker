@@ -2,7 +2,8 @@ import { useState } from 'react';
 import usePokeInfo from '../usePokeInfo';
 import FormSelect from './FormSelect';
 
-export default function ScorePokemonForm({ initial, pokemonTypes, onSave, onCancel, onDelete }) {
+// frozen: Pokémon muerto o del Historial: se edita la ficha, pero no lo que da puntos
+export default function ScorePokemonForm({ initial, pokemonTypes, onSave, onCancel, onDelete, frozen }) {
   const [f, setF] = useState({
     nickname: initial?.nickname || '',
     species: initial?.species || '',
@@ -125,7 +126,7 @@ export default function ScorePokemonForm({ initial, pokemonTypes, onSave, onCanc
       </div>
 
       <label className="check">
-        <input type="checkbox" checked={f.shiny} onChange={(e) => refresh({ ...f, shiny: e.target.checked })} />
+        <input type="checkbox" checked={f.shiny} disabled={frozen} onChange={(e) => refresh({ ...f, shiny: e.target.checked })} />
         ✨ Es shiny
       </label>
 
@@ -136,15 +137,22 @@ export default function ScorePokemonForm({ initial, pokemonTypes, onSave, onCanc
 
       <div className="form-row">
         <label>Kills
-          <input type="number" min="0" value={f.kills} onChange={set('kills')} />
+          <input type="number" min="0" value={f.kills} onChange={set('kills')} disabled={frozen} />
         </label>
         <label>Asistencias
-          <input type="number" min="0" value={f.assists} onChange={set('assists')} />
+          <input type="number" min="0" value={f.assists} onChange={set('assists')} disabled={frozen} />
         </label>
         <label>MVP
-          <input type="number" min="0" value={f.mvps} onChange={set('mvps')} />
+          <input type="number" min="0" value={f.mvps} onChange={set('mvps')} disabled={frozen} />
         </label>
       </div>
+
+      {frozen && (
+        <p className="form-msg">
+          {initial?.is_dead ? 'Está muerto' : 'Es del Historial'}: puedes cambiar nombre, especie,
+          género, imagen y tipos, pero no gana puntos (kills, asistencias, MVP y shiny se quedan igual).
+        </p>
+      )}
 
       <div className="form-actions">
         {onDelete && (

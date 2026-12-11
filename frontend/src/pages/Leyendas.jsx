@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import * as api from '../api';
 import Navbar from '../components/Navbar';
 import Modal from '../components/Modal';
@@ -77,7 +78,11 @@ function LegendCard({ l, rank, onEdit, onDelete, onCustomize }) {
             {l.runs.length === 0 && <p className="muted">Ninguna.</p>}
             {l.runs.map((r) => (
               <p key={r.id} className="muted">
-                {r.log_name} · {r.species}: {r.score} pts{r.shiny ? ' ✨' : ''}
+                {/* Lleva a la bitácora (o al Historial si el locke ya terminó) con el Pokémon resaltado */}
+                <Link className="legend-link"
+                  to={`/${r.locke_status === 'en_curso' ? 'bitacoras' : 'historial'}?log=${r.log_id}&p=${r.id}`}>
+                  {r.log_name} · {r.species}: {r.score} pts{r.shiny ? ' ✨' : ''}
+                </Link>
               </p>
             ))}
             <p style={{ marginTop: 8 }}><strong>Halls de la fama ({l.halls.length})</strong></p>
