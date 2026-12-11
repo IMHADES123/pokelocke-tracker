@@ -174,6 +174,11 @@ a.btn-add { text-decoration: none; display: inline-block; }
 }
 .form input:focus, .form select:focus, .form textarea:focus { outline: none; border-color: var(--red); }
 .form-row { display: flex; gap: 12px; }
+.form-row > label { min-width: 0; }
+@media (max-width: 640px) {
+  .form-row { flex-wrap: wrap; }
+  .form-row > label { flex: 1 1 140px; }
+}
 .form-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 6px; }
 .form-msg { font-size: 13px; color: var(--muted); }
 .form-preview { height: 110px; object-fit: contain; align-self: center; }
@@ -545,6 +550,10 @@ a.btn-add { text-decoration: none; display: inline-block; }
 .gd-art { background: radial-gradient(circle, #23232e 0%, transparent 70%); border: none; color: var(--muted); display: grid; justify-items: center; gap: 4px; }
 .gd-art img { width: 180px; height: 180px; object-fit: contain; }
 .gd-shiny { font-size: 11px; }
+.gd-art-col { display: grid; justify-items: center; gap: 8px; }
+.gd-gender { display: flex; border: 1px solid var(--border); border-radius: 999px; overflow: hidden; }
+.gd-gender button { background: none; border: none; color: var(--muted); font-size: 12px; padding: 5px 12px; }
+.gd-gender button.on { background: #2a2a36; color: var(--text); font-weight: 700; }
 .gd-hero-info { display: grid; gap: 8px; }
 .gd-hero-info h2 { font-size: 30px; margin: 0; }
 .gd-link { background: none; border: none; color: var(--text); font: inherit; font-weight: 700; padding: 0; text-align: left; text-decoration: underline dotted #ffffff55; text-underline-offset: 3px; }

@@ -5,6 +5,7 @@ import { TYPES, TYPE_BY_KEY, effectiveness, textOn } from '../data/typeChart';
 import {
   loadGuia, search, findExact, otherNames, artwork, sprite, fetchLearnset, fetchLearners, ABILITY_DEFENSE,
 } from '../guia';
+import { femaleArtwork } from '../data/genderDiff';
 import useOnline from '../useOnline';
 
 const GAME_KEY = 'pl_guia_juego';
@@ -294,6 +295,8 @@ function Learnset({ g, poke, game, setGame, onOpen }) {
 
 function PokemonView({ g, poke, hab, setHab, game, setGame, onOpen }) {
   const [shiny, setShiny] = useState(false);
+  const [female, setFemale] = useState(false);
+  const femaleImg = femaleArtwork(poke.id, shiny); // solo si la hembra se ve distinta
   const own = poke.h.map((id) => ({ a: g.abilityById[Math.abs(id)], hidden: id < 0 })).filter((x) => x.a);
   const extra = hab && !own.some((x) => x.a.id === hab.id) ? hab : null;
   const from = poke.f ? g.pokemonById[poke.f] : null;
@@ -301,10 +304,18 @@ function PokemonView({ g, poke, hab, setHab, game, setGame, onOpen }) {
   return (
     <div className="gd-view">
       <section className="gd-hero">
-        <button className="gd-art" onClick={() => setShiny(!shiny)} title="Ver normal / shiny">
-          <img src={artwork(poke.id, shiny)} alt={poke.es} />
-          <span className="gd-shiny">{shiny ? '✨ Shiny' : 'Normal'} · toca para cambiar</span>
-        </button>
+        <div className="gd-art-col">
+          <button className="gd-art" onClick={() => setShiny(!shiny)} title="Ver normal / shiny">
+            <img src={(female && femaleImg) || artwork(poke.id, shiny)} alt={poke.es} />
+            <span className="gd-shiny">{shiny ? '✨ Shiny' : 'Normal'} · toca para cambiar</span>
+          </button>
+          {femaleImg && (
+            <div className="gd-gender" role="group" aria-label="Ver macho o hembra">
+              <button className={female ? '' : 'on'} onClick={() => setFemale(false)}>♂ Macho</button>
+              <button className={female ? 'on' : ''} onClick={() => setFemale(true)}>♀ Hembra</button>
+            </div>
+          )}
+        </div>
         <div className="gd-hero-info">
           <span className="muted">#{String(poke.id).padStart(4, '0')} · Gen {poke.g}</span>
           <h2>{poke.es}</h2>

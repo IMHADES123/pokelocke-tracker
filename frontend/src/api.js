@@ -100,7 +100,7 @@ async function completeInfo(data) {
   if (!_fill && d.image_url && d.type1_id) return d;
   let info;
   try {
-    info = await fetchPokemonInfo(d.species);
+    info = await fetchPokemonInfo(d.species, { gender: d.gender });
   } catch (e) {
     if (e instanceof TypeError) throw offline.offlineError('PokéAPI no responde por ahora.');
     throw new Error(`PokéAPI no conoce "${d.species}". Corrige la especie (en inglés).`);

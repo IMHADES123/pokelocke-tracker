@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { fetchPokemonInfo } from '../pokeapi';
+import usePokeInfo from '../usePokeInfo';
+import FormSelect from './FormSelect';
 
 export default function ScorePokemonForm({ initial, pokemonTypes, onSave, onCancel, onDelete }) {
   const [f, setF] = useState({
@@ -14,12 +15,13 @@ export default function ScorePokemonForm({ initial, pokemonTypes, onSave, onCanc
     mvps: initial?.mvps ?? 0,
     shiny: initial?.shiny || false,
   });
-  // Especie + shiny para los que ya se cargaron imagen y tipos; si al guardar no coincide
+  // Especie + género + shiny para los que ya se cargaron imagen y tipos; si al guardar no coincide
   // (p. ej. sin internet), se completan solos con PokéAPI al sincronizar
-  const infoKey = (x) => `${x.species.trim().toLowerCase()}|${!!x.shiny}`;
+  const infoKey = (x) => `${x.species.trim().toLowerCase()}|${x.gender}|${!!x.shiny}`;
   const [filled, setFilled] = useState(initial ? infoKey(f) : '');
   const [msg, setMsg] = useState('');
   const [loading, setLoading] = useState(false);
+  const { forms, form, setForm, load } = usePokeInfo(initial);
 
   const set = (k) => (e) => setF((p) => ({ ...p, [k]: e.target.value }));
   const typeId = (name) =>
@@ -30,14 +32,15 @@ export default function ScorePokemonForm({ initial, pokemonTypes, onSave, onCanc
     setLoading(true);
     setMsg('');
     try {
-      const info = await fetchPokemonInfo(f.species);
+      const info = await load(f);
       setF((p) => ({
         ...p,
+        species: info.species || p.species,
         image_url: (p.shiny ? info.shinyImage : info.image) || p.image_url,
         type1_id: typeId(info.types[0]),
         type2_id: info.types[1] ? typeId(info.types[1]) : '',
       }));
-      setFilled(infoKey(f));
+      setFilled(infoKey({ ...f, species: info.species || f.species }));
       setMsg('✔ Imagen y tipos cargados.');
     } catch (e) {
       setMsg(e instanceof TypeError
@@ -48,17 +51,22 @@ export default function ScorePokemonForm({ initial, pokemonTypes, onSave, onCanc
     }
   };
 
-  const toggleShiny = async (e) => {
-    const shiny = e.target.checked;
-    setF((p) => ({ ...p, shiny }));
-    if (!f.species.trim()) return;
+  // Cambiar shiny, género o forma vuelve a pedir la imagen (la forma también cambia los tipos)
+  const refresh = async (next, nextForm) => {
+    setF(next);
+    if (nextForm !== undefined) setForm(nextForm);
+    if (!next.species.trim()) return;
     try {
-      const info = await fetchPokemonInfo(f.species);
+      const info = await load(next, nextForm);
       setF((p) => ({
         ...p,
-        image_url: (shiny ? info.shinyImage : info.image) || p.image_url,
+        image_url: (next.shiny ? info.shinyImage : info.image) || p.image_url,
+        ...(nextForm !== undefined && {
+          type1_id: typeId(info.types[0]),
+          type2_id: info.types[1] ? typeId(info.types[1]) : '',
+        }),
       }));
-      setFilled(infoKey({ ...f, shiny }));
+      setFilled(infoKey(next));
     } catch {
       /* se queda con la imagen actual */
     }
@@ -94,8 +102,9 @@ export default function ScorePokemonForm({ initial, pokemonTypes, onSave, onCanc
       {msg && <p className="form-msg">{msg}</p>}
 
       <div className="form-row">
+        <FormSelect forms={forms} form={form} onChange={(v) => refresh(f, v)} />
         <label>Género
-          <select value={f.gender} onChange={set('gender')}>
+          <select value={f.gender} onChange={(e) => refresh({ ...f, gender: e.target.value })}>
             <option value="M">♂ Macho</option>
             <option value="F">♀ Hembra</option>
             <option value="N">Sin género</option>
@@ -116,7 +125,7 @@ export default function ScorePokemonForm({ initial, pokemonTypes, onSave, onCanc
       </div>
 
       <label className="check">
-        <input type="checkbox" checked={f.shiny} onChange={toggleShiny} />
+        <input type="checkbox" checked={f.shiny} onChange={(e) => refresh({ ...f, shiny: e.target.checked })} />
         ✨ Es shiny
       </label>
 

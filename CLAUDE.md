@@ -34,7 +34,7 @@ database/  SQL sueltos que se aplican a mano, en este orden:
   → megalocke_v4.sql → lives_v5.sql → indexes.sql → duallocke_v6.sql
   → unique_keys_v7.sql → champion_position_v8.sql
   → lives_mode_v9.sql → trainers_v10.sql → duel_battles_v11.sql
-  → duel_rounds_v12.sql
+  → duel_rounds_v12.sql → female_images_v13.sql
 ```
 
 Comandos: `cd backend && npm run dev` (nodemon, puerto 4000) · `cd frontend && npm run dev` · `npm run lint`.
@@ -116,6 +116,13 @@ y para eso necesita la `ACCESS_KEY` del servidor (si está definida). Un 401 en 
   conserva la guardada; si la especie ya existe en `score_pokemon`/`champions` reusa su línea; solo para especies
   nuevas consulta PokéAPI, y si no responde devuelve 503 y no guarda. Evolucionar (`PATCH /scores/pokemon/:pid/evolve`) cambia especie/imagen/tipos pero no la línea.
 - Especies se escriben **en inglés** (como en PokéAPI).
+- **Imagen según género y forma** (`pokeapi.js` → `fetchPokemonInfo(especie, { gender, form })`): la hembra de
+  las especies con diferencias de género (`src/data/genderDiff.js`) usa su arte oficial si existe (Frillish,
+  Jellicent, Pyroar, Meowstic, Indeedee, Basculegion, Oinkologne) o el modelo de Pokémon HOME (Heracross…).
+  Las formas (Gastrodon/Shellos Mar Este/Oeste, Vivillon, regionales…) se eligen en el selector "Forma"
+  (`usePokeInfo` + `components/FormSelect.jsx`) de bitácora y Hall de la Fama; no se guardan aparte: la especie
+  queda la base ("Gastrodon") y la forma va en `image_url` (al editar se reconoce por la imagen). Sin megas ni
+  Gigamax. `female_images_v13.sql` pasó a imagen de hembra lo ya registrado. La Guía tiene botón ♂/♀.
 
 ## API (todas bajo /api)
 
