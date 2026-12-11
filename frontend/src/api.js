@@ -53,6 +53,15 @@ export const updateChampion = (lockeId, id, data) =>
   request(`/lockes/${lockeId}/champions/${id}`, json('PUT', data));
 export const deleteChampion = (lockeId, id) =>
   request(`/lockes/${lockeId}/champions/${id}`, { method: 'DELETE' });
+// Combates al mejor de 3 (Duallocke)
+export const getBattles = (lockeId) => request(`/lockes/${lockeId}/battles`);
+export const addBattle = (lockeId, data) =>
+  request(`/lockes/${lockeId}/battles`, json('POST', data));
+export const updateBattle = (lockeId, id, data) =>
+  request(`/lockes/${lockeId}/battles/${id}`, json('PUT', data));
+export const deleteBattle = (lockeId, id) =>
+  request(`/lockes/${lockeId}/battles/${id}`, { method: 'DELETE' });
+
 // Bitácoras de puntuación
 export const getScoreLogs = () => request('/scores/logs');
 export const getScoreLog = (id) => request(`/scores/logs/${id}`);

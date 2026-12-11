@@ -8,6 +8,7 @@ import ScorePokemonForm from '../components/ScorePokemonForm';
 import EvolveForm from '../components/EvolveForm';
 import PokemonList from '../components/PokemonList';
 import LivesBadge from '../components/LivesBadge';
+import DuelBattles from '../components/DuelBattles';
 import OwnerFilter, { passes } from '../components/OwnerFilter';
 import { isMine, myName } from '../session';
 
@@ -229,6 +230,8 @@ export default function Bitacoras() {
                         </button>
                       )}
                     </div>
+
+                    {openLog.trainer2 && <DuelBattles lockeId={openLog.locke_id} />}
 
                     <h4 className="score-section">Vivos ({alive.length})</h4>
                     <PokemonList

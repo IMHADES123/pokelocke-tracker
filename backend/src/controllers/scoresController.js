@@ -28,7 +28,7 @@ exports.getLogs = async (req, res) => {
 
 exports.getLog = async (req, res) => {
   const log = await pool.query(`
-    SELECT s.*, l.name AS locke_name, l.status AS locke_status, l.trainer2
+    SELECT s.*, l.name AS locke_name, l.status AS locke_status, l.trainer AS locke_trainer, l.trainer2
     FROM score_logs s JOIN lockes l ON l.id = s.locke_id
     WHERE s.id = $1`, [req.params.id]);
   if (!log.rows.length) return res.status(404).json({ error: 'No encontrada' });

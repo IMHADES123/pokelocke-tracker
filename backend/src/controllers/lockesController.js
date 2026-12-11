@@ -139,12 +139,13 @@ exports.updateLocke = async (req, res) => {
     );
     const o = old.rows[0];
     if (o.trainer !== tr.trainer || (o.trainer2 && o.trainer2 !== tr.trainer2)) {
-      for (const table of ['score_logs', 'champions']) {
+      // Bitácoras, campeones y ganadores de combates del Duallocke siguen al entrenador renombrado
+      for (const [table, col] of [['score_logs', 'trainer'], ['champions', 'trainer'], ['duel_battles', 'winner']]) {
         await client.query(
-          `UPDATE ${table} SET trainer = CASE
-             WHEN lower(trainer) = lower($2) THEN $3
-             WHEN $5::text IS NOT NULL AND lower(trainer) = lower($4) THEN $5
-             ELSE trainer END
+          `UPDATE ${table} SET ${col} = CASE
+             WHEN lower(${col}) = lower($2) THEN $3
+             WHEN $5::text IS NOT NULL AND lower(${col}) = lower($4) THEN $5
+             ELSE ${col} END
            WHERE locke_id = $1`,
           [req.params.id, o.trainer, tr.trainer, o.trainer2, tr.trainer2]
         );

@@ -410,3 +410,66 @@ a.btn-add { text-decoration: none; display: inline-block; }
   .tt-groups { grid-template-columns: 1fr; }
   .tt-table .tt-pill { font-size: 11px; padding: 3px 8px; }
 }
+
+/* Combates al mejor de 3 (Duallocke) */
+.battles {
+  background: var(--bg); border: 1px solid var(--border); border-radius: 12px;
+  padding: 16px; margin: 14px 0 6px; display: flex; flex-direction: column; gap: 14px;
+}
+.battles-title { font-size: 16px; }
+.battles .gold { color: #eab308; }
+.battles .strong { font-weight: 800; }
+.battle-board {
+  display: flex; align-items: center; justify-content: center; gap: 18px;
+  background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 12px 8px;
+}
+.battle-side { display: flex; flex-direction: column; align-items: center; min-width: 80px; }
+.battle-side strong { font-size: 18px; }
+.battle-side .lead { color: var(--green); font-size: 12px; font-weight: 600; }
+.battle-big { font-size: 42px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.battle-table-box { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; }
+.battle-table { width: 100%; min-width: 560px; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+.battle-table th { background: var(--panel); color: var(--muted); font-size: 12px; padding: 10px 6px; white-space: nowrap; }
+.battle-table td { border-top: 1px solid var(--border); padding: 11px 6px; text-align: center; }
+.battle-table .left { text-align: left; padding-left: 10px; }
+.battle-table .pos { font-weight: 700; color: var(--muted); }
+.battle-table .pos.gold { color: #eab308; }
+.battle-form { display: flex; gap: 4px; justify-content: center; }
+.battle-form span {
+  width: 20px; height: 20px; border-radius: 50%; font-size: 11px; font-weight: 700;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.battle-form .w { background: var(--green); color: var(--bg); }
+.battle-form .l { background: #3a2326; color: #ff8a8a; }
+.battle-help { font-size: 12px; color: var(--muted); line-height: 1.5; }
+.battle-list { display: flex; flex-direction: column; gap: 8px; }
+.battle-item {
+  display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap;
+  background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px;
+}
+.battle-n { font-size: 13px; min-width: 76px; }
+.battle-score { display: flex; align-items: center; gap: 8px; flex: 1 1 180px; font-size: 15px; }
+.battle-score .win { font-weight: 800; }
+.battle-score strong {
+  background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 2px 10px;
+  font-variant-numeric: tabular-nums;
+}
+.battle-alive { font-size: 13px; color: var(--green); }
+.battle-date { font-size: 12px; }
+.battle-field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--muted); }
+.battle-choices { display: flex; gap: 6px; }
+.battle-choice {
+  flex: 1; min-height: 44px; border-radius: 8px; border: 1px solid var(--border);
+  background: var(--bg); color: var(--muted); font-size: 15px;
+}
+.battle-choice.active { border-color: var(--red); background: #1b1417; color: var(--text); font-weight: 700; }
+@media (max-width: 640px) {
+  .battle-board { gap: 10px; }
+  .battle-side { min-width: 0; }
+  .battle-big { font-size: 34px; }
+  .battle-table { min-width: 0; }
+  .battle-table .opt, .battle-table .pos-col { display: none; }
+  .battle-table { font-size: 13px; }
+  .battle-table th, .battle-table td { padding-left: 4px; padding-right: 4px; }
+  .battle-table .left { padding-left: 8px; }
+}

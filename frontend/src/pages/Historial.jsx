@@ -4,6 +4,7 @@ import Navbar from '../components/Navbar';
 import ScoreCard from '../components/ScoreCard';
 import PokemonList from '../components/PokemonList';
 import LivesBadge from '../components/LivesBadge';
+import DuelBattles from '../components/DuelBattles';
 import OwnerFilter, { passes } from '../components/OwnerFilter';
 
 const noop = () => { };
@@ -66,6 +67,7 @@ export default function Historial() {
 
                 {isOpen && (
                   <div className="admin-panel">
+                    {openLog.trainer2 && <DuelBattles lockeId={openLog.locke_id} />}
                     <PokemonList
                       items={openLog.pokemon}
                       empty="Esta bitácora no tiene Pokémon."
