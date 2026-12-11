@@ -146,6 +146,12 @@ export const getLegendSources = () => request('/legends/sources');
 export const createLegend = (data) => request('/legends', json('POST', data));
 export const updateLegend = (id, data) => request(`/legends/${id}`, json('PUT', data));
 export const deleteLegend = (id) => request(`/legends/${id}`, { method: 'DELETE' });
+// Imagen personalizada: { nickname, evo_line, url } o { ..., data } (subida); vacío = quitarla
+export const setLegendImage = (data) => request('/legends/image', json('PUT', data));
+
+// Las imágenes subidas vienen como '/api/legend-images/...': se piden al servidor de la API
+export const imageSrc = (url) =>
+  url && url.startsWith('/') ? `${API.replace(/\/api\/?$/, '')}${url}` : url;
 export const setLockeStatus = (id, status) =>
   request(`/lockes/${id}/status`, json('PATCH', { status }));
 // Series (vidas compartidas)

@@ -3,6 +3,7 @@ import * as api from '../api';
 import Navbar from '../components/Navbar';
 import Modal from '../components/Modal';
 import LegendForm from '../components/LegendForm';
+import LegendImageForm from '../components/LegendImageForm';
 import OwnerFilter, { passes } from '../components/OwnerFilter';
 import { isMine } from '../session';
 import useOnSync from '../useOnSync';
@@ -14,7 +15,7 @@ const GENDER = {
 
 const cap = (s) => (s || '').charAt(0).toUpperCase() + (s || '').slice(1);
 
-function LegendCard({ l, rank, onEdit, onDelete }) {
+function LegendCard({ l, rank, onEdit, onDelete, onCustomize }) {
   const [detail, setDetail] = useState(false);
   const g = GENDER[l.gender];
 
@@ -22,7 +23,7 @@ function LegendCard({ l, rank, onEdit, onDelete }) {
     <article className="card legend-card">
       <div className="card-image score-image">
         <span className="legend-rank">#{rank}</span>
-        {l.image_url && <img src={l.image_url} alt={l.nickname} loading="lazy" />}
+        {l.image_url && <img src={api.imageSrc(l.image_url)} alt={l.nickname} loading="lazy" />}
       </div>
       <div className="card-body">
         <h3>
@@ -92,6 +93,7 @@ function LegendCard({ l, rank, onEdit, onDelete }) {
 
         {isMine(l.trainer) && (
         <div className="score-actions">
+          <button className="btn-ghost" onClick={() => onCustomize(l)}>Personalizar leyenda</button>
           <button className="btn-ghost" onClick={() => onEdit(l)}>
             {l.auto ? 'Añadir extras' : 'Editar'}
           </button>
@@ -109,6 +111,7 @@ export default function Leyendas() {
   const [legends, setLegends] = useState([]);
   const [sources, setSources] = useState({ entries: [], trainers: [] });
   const [modal, setModal] = useState(null); // { data: null | legend }
+  const [custom, setCustom] = useState(null); // leyenda a la que se le cambia la imagen
   const [error, setError] = useState('');
   const [owner, setOwner] = useState('all');
 
@@ -137,9 +140,17 @@ export default function Leyendas() {
     } catch (e) { fail(e); }
   };
 
+  // Lanza el error para que el formulario lo muestre
+  const saveImage = async (body) => {
+    await api.setLegendImage({ nickname: custom.nickname, evo_line: custom.evo_line, ...body });
+    setCustom(null);
+    setError('');
+    load();
+  };
+
   const remove = async (l) => {
     if (!window.confirm(
-      `¿Quitar los extras de ${l.nickname}? Si sus puntos alcanzan, seguirá apareciendo como automática. Los Pokémon no se borran.`
+      `¿Quitar los extras${l.custom_image ? ' y la imagen personalizada' : ''} de ${l.nickname}? Si sus puntos alcanzan, seguirá apareciendo como automática. Los Pokémon no se borran.`
     )) return;
     try { await api.deleteLegend(l.id); load(); } catch (e) { fail(e); }
   };
@@ -169,7 +180,8 @@ export default function Leyendas() {
 
         <div className="grid">
           {shown.map((l, i) => (
-            <LegendCard key={l.key} l={l} rank={i + 1} onEdit={openModal} onDelete={remove} />
+            <LegendCard key={l.key} l={l} rank={i + 1} onEdit={openModal} onDelete={remove}
+              onCustomize={setCustom} />
           ))}
         </div>
       </main>
@@ -182,6 +194,12 @@ export default function Leyendas() {
             onSave={save}
             onCancel={() => setModal(null)}
           />
+        </Modal>
+      )}
+
+      {custom && (
+        <Modal title={`Personalizar a ${custom.nickname}`} onClose={() => setCustom(null)}>
+          <LegendImageForm legend={custom} onSave={saveImage} onCancel={() => setCustom(null)} />
         </Modal>
       )}
     </>

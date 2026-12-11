@@ -9,7 +9,6 @@ export default function LegendForm({ initial, sources, onSave, onCancel }) {
     species: Array.isArray(initial?.species) ? initial.species[0] || '' : initial?.species || '',
     evo_line: initial?.evo_line || '',
     gender: initial?.gender || '',
-    image_url: initial?.image_url || '',
     extra_points: initial?.extra_points ?? 0,
     extra_notes: initial?.extra_notes || '',
   });
@@ -79,11 +78,6 @@ export default function LegendForm({ initial, sources, onSave, onCancel }) {
           <input type="number" step="0.5" value={f.extra_points} onChange={set('extra_points')} />
         </label>
       </div>
-
-      <label>Imagen (opcional, si la dejas vacía usa la del último registro)
-        <input value={f.image_url} onChange={set('image_url')} placeholder="https://..." />
-      </label>
-      {f.image_url && <img className="form-preview" src={f.image_url} alt="Vista previa" />}
 
       <label>Motivo de los puntos extra
         <textarea rows={2} value={f.extra_notes} onChange={set('extra_notes')} />
