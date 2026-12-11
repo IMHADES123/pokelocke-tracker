@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import TypeBadge from './TypeBadge';
+import GuideLink from './GuideLink';
 
 const GENDER = {
   M: { symbol: '♂', color: '#4aa3ff' },
@@ -67,7 +68,7 @@ export default function ScoreCard({ p, onStat, onEdit, onDead, onEvolve, readOnl
           {gender && <span style={{ color: gender.color }}>{gender.symbol}</span>}
           {p.shiny && <span title="Shiny"> ✨</span>}
         </h3>
-        <p className="muted">{p.species}</p>
+        <p className="muted">{p.species} <GuideLink species={p.species} /></p>
         {p._pending && <p className="pending-tag">⏳ Sin subir: se guarda al volver el internet</p>}
 
         <div className="badges">

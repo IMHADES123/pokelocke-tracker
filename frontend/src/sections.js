@@ -6,4 +6,5 @@ export const SECTIONS = [
   { path: '/leyendas', label: 'Leyendas' },
   { path: '/series', label: 'Series de vidas' },
   { path: '/tipos', label: 'Tabla de tipos' },
+  { path: '/guia', label: 'Guía Pokémon', online: true }, // solo con internet
 ];
