@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import TypeBadge from './TypeBadge';
+import GuideLink from './GuideLink';
 
 const GENDER = {
   M: { symbol: '♂', color: '#4aa3ff' },
@@ -24,7 +25,7 @@ export default function ChampionCard({ champion: c }) {
           {gender && <span style={{ color: gender.color }}>{gender.symbol}</span>}
           {c.shiny && <span title="Shiny"> ✨</span>}
         </h3>
-        <p className="muted">{c.species}</p>
+        <p className="muted">{c.species} <GuideLink species={c.species} ability={c.ability} /></p>
 
         <div className="badges">
           <TypeBadge name={c.type1} color={c.type1_color} />

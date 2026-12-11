@@ -500,3 +500,138 @@ a.btn-add { text-decoration: none; display: inline-block; }
   .offline-bar { padding: 10px 16px; }
   .offline-failed li { flex-direction: column; align-items: stretch; }
 }
+
+/* Guía Pokémon */
+.guide-link {
+  display: inline-block; margin-left: 6px; font-size: 12px; color: #93c5fd; text-decoration: none;
+  border: 1px solid #1e3a5f; border-radius: 999px; padding: 2px 8px; white-space: nowrap;
+}
+.guide-link:hover { border-color: #93c5fd; }
+.gd-page { max-width: 1100px; margin: 0 auto; }
+.gd-search { position: relative; margin-bottom: 20px; }
+.gd-search input {
+  width: 100%; background: var(--panel); color: var(--text); border: 1px solid var(--border);
+  border-radius: 12px; padding: 14px 16px; font-size: 16px;
+}
+.gd-search input:focus { outline: none; border-color: var(--red); }
+.gd-results {
+  position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 20; max-height: 380px; overflow-y: auto;
+  background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 6px;
+  box-shadow: 0 12px 30px #0009;
+}
+.gd-noresult { padding: 10px; }
+.gd-result {
+  display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; background: transparent;
+  color: var(--text); border: none; border-radius: 8px; padding: 6px 8px; min-height: 44px;
+}
+.gd-result.active { background: #1f1f29; }
+.gd-result img { width: 40px; height: 40px; image-rendering: pixelated; }
+.gd-result-name { flex: 1; min-width: 0; }
+.gd-kind { font-size: 11px; border-radius: 999px; padding: 2px 8px; border: 1px solid var(--border); color: var(--muted); }
+.gd-kind.k-p { color: #fca5a5; border-color: #7f1d1d; }
+.gd-kind.k-m { color: #93c5fd; border-color: #1e3a5f; }
+.gd-kind.k-h { color: #fcd34d; border-color: #713f12; }
+.gd-pill-sm { font-size: 11px; padding: 2px 8px; }
+.gd-home { display: grid; gap: 12px; }
+.gd-examples { display: flex; flex-wrap: wrap; gap: 8px; }
+.gd-view { display: grid; gap: 16px; }
+.gd-card { background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 18px 20px; min-width: 0; }
+.gd-card h3 { font-size: 16px; margin-bottom: 12px; }
+.gd-two { display: grid; gap: 16px; grid-template-columns: 1fr 1fr; }
+.gd-hero {
+  display: flex; gap: 24px; align-items: center; background: var(--panel); border: 1px solid var(--border);
+  border-radius: 16px; padding: 18px 20px;
+}
+.gd-art { background: radial-gradient(circle, #23232e 0%, transparent 70%); border: none; color: var(--muted); display: grid; justify-items: center; gap: 4px; }
+.gd-art img { width: 180px; height: 180px; object-fit: contain; }
+.gd-shiny { font-size: 11px; }
+.gd-hero-info { display: grid; gap: 8px; }
+.gd-hero-info h2 { font-size: 30px; margin: 0; }
+.gd-link { background: none; border: none; color: var(--text); font: inherit; font-weight: 700; padding: 0; text-align: left; text-decoration: underline dotted #ffffff55; text-underline-offset: 3px; }
+.gd-link:hover { color: #fca5a5; }
+.gd-other { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--muted); }
+.gd-other strong { color: #d4d4dc; font-weight: 600; }
+.gd-abilities { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.gd-ability { border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; display: grid; gap: 6px; background: var(--bg); }
+.gd-ability.highlight { border-color: #eab308; background: #1d1a0d; }
+.gd-ability-head { display: flex; align-items: center; gap: 8px; }
+.gd-ability-head .icon-btn { margin-left: auto; }
+.gd-ability p { font-size: 14px; line-height: 1.45; }
+.gd-tag { font-size: 11px; color: #fcd34d; border: 1px solid #713f12; border-radius: 999px; padding: 1px 8px; white-space: nowrap; }
+.gd-random { margin-top: 14px; display: grid; gap: 8px; font-size: 14px; }
+.gd-random .gd-search { margin-bottom: 0; }
+.gd-random .gd-search input { padding: 10px 12px; font-size: 15px; }
+.gd-note { font-size: 13px; margin-bottom: 10px; }
+.gd-stats { display: grid; gap: 8px; }
+.gd-stat { display: grid; grid-template-columns: 80px 36px 1fr; align-items: center; gap: 8px; font-size: 14px; }
+.gd-stat strong { text-align: right; }
+.gd-stat.total { border-top: 1px solid var(--border); padding-top: 8px; }
+.gd-bar { height: 8px; background: #23232e; border-radius: 999px; overflow: hidden; }
+.gd-bar div { height: 100%; border-radius: 999px; }
+.gd-evo { overflow-x: auto; padding-bottom: 4px; }
+.gd-evo-branch { display: flex; align-items: center; gap: 8px; }
+.gd-evo-next { display: grid; gap: 10px; }
+.gd-evo-step { display: flex; align-items: center; gap: 8px; }
+.gd-evo-how { display: grid; justify-items: center; gap: 2px; max-width: 130px; text-align: center; }
+.gd-evo-how small { font-size: 11px; color: var(--muted); line-height: 1.3; }
+.gd-evo-arrow { color: var(--muted); font-size: 18px; }
+.gd-evo-mon {
+  display: grid; justify-items: center; background: var(--bg); border: 1px solid var(--border); border-radius: 12px;
+  padding: 4px 8px 8px; color: var(--text); font-size: 13px; min-width: 88px;
+}
+.gd-evo-mon.current { border-color: var(--red); background: #1b1417; }
+.gd-evo-mon img { width: 72px; height: 72px; image-rendering: pixelated; }
+.gd-game { display: flex; flex-wrap: wrap; align-items: end; gap: 6px 16px; margin-bottom: 12px; }
+.gd-game label { display: grid; gap: 4px; font-size: 13px; }
+.gd-game select { background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-size: 15px; min-width: 240px; }
+.gd-game .gd-note { margin: 0; }
+.gd-methods { flex-wrap: wrap; }
+.gd-methods small { color: var(--muted); margin-left: 4px; }
+.gd-moves { display: grid; }
+.gd-move {
+  display: grid; grid-template-columns: 56px 1fr auto; gap: 12px; align-items: center;
+  padding: 10px 0; border-top: 1px solid var(--border);
+}
+.gd-move-left { font-size: 13px; font-weight: 700; color: #fcd34d; }
+.gd-move-title { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.gd-move-desc { font-size: 13px; color: var(--muted); margin-top: 2px; line-height: 1.4; }
+.gd-move-meta { display: flex; align-items: center; gap: 10px; font-size: 13px; white-space: nowrap; }
+.gd-move-meta > span:not(.tt-pill):not(.gd-cat) { min-width: 58px; }
+.gd-move-meta.big { flex-wrap: wrap; font-size: 15px; gap: 12px 18px; margin: 10px 0; }
+.gd-cat { font-size: 12px; border-radius: 999px; padding: 2px 8px; border: 1px solid var(--border); }
+.gd-cat.c-fisico { color: #fca5a5; border-color: #7f1d1d; }
+.gd-cat.c-especial { color: #93c5fd; border-color: #1e3a5f; }
+.gd-cat.c-estado { color: #d4d4dc; }
+.gd-detail h2 { font-size: 28px; margin: 4px 0 6px; }
+.gd-desc { font-size: 16px; line-height: 1.5; }
+.gd-mons { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); }
+.gd-mon {
+  display: grid; justify-items: center; gap: 2px; background: var(--bg); border: 1px solid var(--border);
+  border-radius: 12px; padding: 4px 6px 8px; color: var(--text); font-size: 13px;
+}
+.gd-mon:hover { border-color: var(--muted); }
+.gd-mon img { width: 64px; height: 64px; image-rendering: pixelated; }
+@media (max-width: 760px) {
+  .gd-two { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .gd-hero { flex-direction: column; text-align: center; padding: 14px; gap: 8px; }
+  .gd-hero-info { justify-items: center; }
+  .gd-hero-info .tt-pills { justify-content: center; }
+  .gd-art img { width: 150px; height: 150px; }
+  .gd-card { padding: 14px; }
+  .gd-move { grid-template-columns: 44px 1fr; gap: 6px 10px; }
+  .gd-move-meta { grid-column: 2; flex-wrap: wrap; gap: 6px 10px; }
+  .gd-move-meta > span:not(.tt-pill):not(.gd-cat) { min-width: 0; }
+  .gd-game select { min-width: 0; width: 100%; }
+  .gd-game label { width: 100%; }
+  .gd-evo-branch { flex-direction: column; }
+  .gd-evo-step { flex-direction: column; }
+  .gd-evo-next { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 8px; }
+  .gd-evo-how { max-width: 110px; }
+  .gd-evo-arrow { transform: rotate(90deg); }
+  .gd-mons { grid-template-columns: repeat(auto-fill, minmax(80px, 1fr)); }
+  .gd-mon img { width: 56px; height: 56px; }
+  .gd-evo-mon { min-width: 80px; }
+  .gd-evo-mon img { width: 56px; height: 56px; }
+}

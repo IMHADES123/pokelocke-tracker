@@ -9,6 +9,7 @@ import Login from './pages/Login';
 import { getSession } from './session';
 import Series from './pages/Series';
 import TablaTipos from './pages/TablaTipos';
+import Guia from './pages/Guia';
 import OfflineBar from './components/OfflineBar';
 
 export default function App() {
@@ -27,6 +28,7 @@ export default function App() {
         <Route path="/leyendas" element={<Leyendas />} />
         <Route path="/series" element={<Series />} />
         <Route path="/tipos" element={<TablaTipos />} />
+        <Route path="/guia" element={<Guia />} />
       </Routes>
       <footer className="footer">
         © 2026 PokéLocke Tracker — Diseñado para entrenadores de élite.

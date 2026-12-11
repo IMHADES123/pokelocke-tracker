@@ -24,8 +24,10 @@ frontend/  React 19 + Vite 8 + React Router 7 (ESM). Lint: oxlint. Despliegue: V
   src/components/OwnerFilter.jsx  Filtro "Mío / <el otro> / Todos" + useTrainers() + passes()
   src/pokeapi.js          Autocompletar (imagen normal/shiny, tipos, habilidad) y evoluciones
   src/sections.js         Secciones del menú
-  src/pages/*.jsx         Login, Mostrar, Administrar, Bitacoras, Historial, Leyendas, Series, TablaTipos
-  src/data/typeChart.js   Tabla de efectividad de tipos (estática, Gen 6+), usada por /tipos
+  src/pages/*.jsx         Login, Mostrar, Administrar, Bitacoras, Historial, Leyendas, Series, TablaTipos, Guia
+  src/data/typeChart.js   Tabla de efectividad de tipos (estática, Gen 6+), usada por /tipos y /guia
+  src/data/guia.json      Índice de la Guía Pokémon (generado con scripts/build-guide-data.mjs desde los CSV de PokéAPI)
+  src/guia.js             Guía: carga el índice, búsqueda en inglés/español/latino, movimientos por juego (PokéAPI)
   src/components/*.jsx    Formularios, tarjetas, modal, navbar
 database/  SQL sueltos que se aplican a mano, en este orden:
   schema.sql → seed.sql → scores.sql → legends.sql → legends_v2.sql → trainers_v3.sql
@@ -143,6 +145,18 @@ y para eso necesita la `ACCESS_KEY` del servidor (si está definida). Un 401 en 
   llevan id temporal `tmp-…` (mapa en `pl_idmap`). Al subir, `completeInfo` completa imagen y tipos con PokéAPI
   (`_fill`); al terminar se emite `pokelocke:synced` y las páginas recargan con `useOnSync` (Leyendas, vidas…).
 - Errores 4xx al subir quedan en la barra para corregir especie / reintentar / descartar. Sin migraciones de BD.
+
+## Guía Pokémon (/guia)
+
+- Para Kore: busca Pokémon, movimientos y habilidades por nombre en inglés, español de los juegos o latino
+  (es-419 de PokéAPI); se muestra el español de los juegos. Ficha: habilidades, stats, evoluciones,
+  debilidades (ajustadas si se elige otra habilidad, Randomlocke) y movimientos por juego (default Platino,
+  recuerda el último en `pl_guia_juego`).
+- Lo estático va en `src/data/guia.json` (regenerar: `cd frontend && node scripts/build-guide-data.mjs`);
+  solo los movimientos de cada Pokémon y quién aprende un movimiento se piden a PokéAPI.
+- Solo con internet: sin conexión se oculta la sección (`online: true` en sections.js) y el botón
+  "Consultar info" (`components/GuideLink.jsx`) de la bitácora y el Hall de la Fama.
+- Notas para principiantes (STAB, físico/especial) quedan para unos minijuegos futuros.
 
 ## Convenciones
 

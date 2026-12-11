@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { SECTIONS } from '../sections';
+import useOnline from '../useOnline';
 
 export default function SectionSelect() {
   const [open, setOpen] = useState(false);
@@ -8,9 +9,10 @@ export default function SectionSelect() {
   const ref = useRef(null);
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  const online = useOnline();
 
   const active = SECTIONS.find((s) => s.path === pathname);
-  const filtered = SECTIONS.filter((s) =>
+  const filtered = SECTIONS.filter((s) => (online || !s.online) &&
     s.label.toLowerCase().includes(query.trim().toLowerCase())
   );
 
