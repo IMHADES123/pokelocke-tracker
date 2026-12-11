@@ -18,6 +18,8 @@ backend/   Node + Express 5 + pg (CommonJS). Entrada: src/app.js
   scripts/backfillLines.js Rellena evo_line de registros viejos
 frontend/  React 19 + Vite 8 + React Router 7 (ESM). Lint: oxlint. Despliegue: Vercel (vercel.json)
   src/api.js              Cliente fetch; manda `Authorization: Bearer <token>` (sesión en localStorage)
+  src/offline.js          Modo sin conexión: caché de GET en localStorage y cola de cambios de bitácora
+  src/components/OfflineBar.jsx  Aviso sin conexión / pendientes / cambios que fallaron al subir
   src/session.js          Sesión: getSession, myName, isMine(...nombres), logout
   src/components/OwnerFilter.jsx  Filtro "Mío / <el otro> / Todos" + useTrainers() + passes()
   src/pokeapi.js          Autocompletar (imagen normal/shiny, tipos, habilidad) y evoluciones
@@ -130,6 +132,17 @@ y para eso necesita la `ACCESS_KEY` del servidor (si está definida). Un 401 en 
 - Miguel es **Hades**, su novia es **Kore**. Cada quien entra con su perfil, edita solo lo suyo y ve lo del otro
   con el filtro "Mío / <el otro> / Todos" (en Mostrar, Administrar, Bitácoras, Historial, Leyendas, Series).
 - Al migrar (`trainers_v10.sql`) todo lo existente quedó a nombre de Hades; en Duallockes viejos el otro lugar es Kore.
+
+## Modo sin conexión (PWA)
+
+- `vite-plugin-pwa` (vite.config.js): app instalable; el service worker guarda la app, las imágenes y las
+  consultas a PokéAPI. Los datos de la API **no** pasan por el service worker: `api.js` guarda cada GET en
+  localStorage (`pl_cache:<ruta>`) y sin conexión devuelve lo último guardado.
+- Sin conexión solo se escriben **bitácoras** (añadir/editar Pokémon, stats, muertes, evolucionar, borrar):
+  van a la cola `pl_queue` (por entrenador) y se suben en orden al volver el internet; los Pokémon nuevos
+  llevan id temporal `tmp-…` (mapa en `pl_idmap`). Al subir, `completeInfo` completa imagen y tipos con PokéAPI
+  (`_fill`); al terminar se emite `pokelocke:synced` y las páginas recargan con `useOnSync` (Leyendas, vidas…).
+- Errores 4xx al subir quedan en la barra para corregir especie / reintentar / descartar. Sin migraciones de BD.
 
 ## Convenciones
 

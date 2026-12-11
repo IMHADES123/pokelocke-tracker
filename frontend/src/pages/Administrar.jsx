@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import * as api from '../api';
+import useOnSync from '../useOnSync';
 import Navbar from '../components/Navbar';
 import Modal from '../components/Modal';
 import LockeForm from '../components/LockeForm';
@@ -31,6 +32,8 @@ export default function Administrar() {
   const loadLockes = () => api.getLockes().then(setLockes).catch(fail);
   const loadSeries = () => api.getSeries().then(setSeries).catch(fail);
   const loadSelected = (id) => api.getLocke(id).then(setSelected).catch(fail);
+
+  useOnSync(() => { loadLockes(); loadSeries(); });
 
   useEffect(() => {
     Promise.all([

@@ -5,6 +5,7 @@ import Modal from '../components/Modal';
 import LegendForm from '../components/LegendForm';
 import OwnerFilter, { passes } from '../components/OwnerFilter';
 import { isMine } from '../session';
+import useOnSync from '../useOnSync';
 
 const GENDER = {
   M: { symbol: '♂', color: '#4aa3ff' },
@@ -115,6 +116,7 @@ export default function Leyendas() {
   const load = () => api.getLegends().then(setLegends).catch(fail);
 
   useEffect(() => { load(); }, []);
+  useOnSync(load); // al subir cambios de bitácoras hechos sin conexión
 
   const openModal = async (data) => {
     try {

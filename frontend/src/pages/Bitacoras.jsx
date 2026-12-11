@@ -11,6 +11,7 @@ import LivesBadge from '../components/LivesBadge';
 import DuelBattles from '../components/DuelBattles';
 import OwnerFilter, { passes } from '../components/OwnerFilter';
 import { isMine, myName } from '../session';
+import useOnSync from '../useOnSync';
 
 const MAX_LOGS = 5; // bitácoras en curso por entrenador
 
@@ -26,7 +27,15 @@ export default function Bitacoras() {
   const [owner, setOwner] = useState('all');
 
   const fail = (e) => setError(e.message);
-  const loadLogs = () => api.getScoreLogs().then(setLogs).catch(fail);
+  const loadLogs = () =>
+    api.getScoreLogs()
+      .then((all) => {
+        setLogs(all);
+        // Guarda en el dispositivo las bitácoras en curso para poder usarlas sin conexión
+        all.filter((l) => l.locke_status === 'en_curso')
+          .forEach((l) => api.getScoreLog(l.id).catch(() => {}));
+      })
+      .catch(fail);
   const loadLog = (id) => api.getScoreLog(id).then(setOpenLog).catch(fail);
   const loadActiveLockes = () =>
     api.getLockes()
@@ -38,6 +47,12 @@ export default function Bitacoras() {
     loadActiveLockes();
     api.getPokemonTypes().then(setPokemonTypes).catch(fail);
   }, []);
+
+  // Al subir lo registrado sin conexión: recarga la lista y la bitácora abierta
+  useOnSync(() => {
+    loadLogs();
+    if (openLog) loadLog(openLog.id);
+  });
 
   // Bitácoras de lockes en curso (cuentan para el límite)
   const allActive = logs.filter((l) => l.locke_status === 'en_curso');

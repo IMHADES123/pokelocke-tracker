@@ -1,15 +1,22 @@
 const API = import.meta.env.VITE_API_URL;
 
 import { getSession, clearSession } from './session';
+import * as offline from './offline';
+import { fetchPokemonInfo, prettyName } from './pokeapi';
 
-async function request(path, options = {}) {
-  const res = await fetch(`${API}${path}`, {
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${getSession()?.token || ''}`,
-    },
-    ...options,
-  });
+async function send(path, options = {}) {
+  let res;
+  try {
+    res = await fetch(`${API}${path}`, {
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${getSession()?.token || ''}`,
+      },
+      ...options,
+    });
+  } catch {
+    throw offline.offlineError(); // sin red o el servidor no responde
+  }
   if (res.status === 401 && !path.startsWith('/auth/')) {
     clearSession();
     window.location.reload();
@@ -17,10 +24,29 @@ async function request(path, options = {}) {
   }
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
+    // 502/503/504: el servidor (o PokéAPI detrás de él) no está disponible por ahora
+    if ([502, 503, 504].includes(res.status))
+      throw offline.offlineError(data.error || 'El servidor no está disponible por ahora.');
     throw new Error(data.error || `Error ${res.status}`);
   }
   if (res.status === 204) return null;
   return res.json();
+}
+
+// Las lecturas se guardan en el dispositivo; sin conexión se devuelve lo último guardado
+async function request(path, options = {}) {
+  if (options.method && options.method !== 'GET') return send(path, options);
+  try {
+    const data = await send(path, options);
+    offline.writeCache(path, data);
+    offline.setOnline(true);
+    return data;
+  } catch (e) {
+    const cached = e.offline ? offline.readCache(path) : null;
+    if (cached === null) throw e;
+    offline.setOnline(false);
+    return cached;
+  }
 }
 
 const json = (method, body) => ({ method, body: JSON.stringify(body) });
@@ -63,27 +89,63 @@ export const deleteBattle = (lockeId, id) =>
   request(`/lockes/${lockeId}/battles/${id}`, { method: 'DELETE' });
 
 // Bitácoras de puntuación
-export const getScoreLogs = () => request('/scores/logs');
-export const getScoreLog = (id) => request(`/scores/logs/${id}`);
+export const getScoreLogs = () => request('/scores/logs').then(offline.overlayLogs);
+export const getScoreLog = (id) => request(`/scores/logs/${id}`).then(offline.overlayLog);
 export const createScoreLog = (data) => request('/scores/logs', json('POST', data));
 export const deleteScoreLog = (id) => request(`/scores/logs/${id}`, { method: 'DELETE' });
-export const addScorePokemon = (logId, data) =>
-  request(`/scores/logs/${logId}/pokemon`, json('POST', data));
-export const updateScorePokemon = (id, data) =>
-  request(`/scores/pokemon/${id}`, json('PUT', data));
+
+// Al sincronizar, completa con PokéAPI lo que se registró sin internet (imagen y tipos)
+async function completeInfo(data) {
+  const { _fill, ...d } = data;
+  if (!_fill && d.image_url && d.type1_id) return d;
+  let info;
+  try {
+    info = await fetchPokemonInfo(d.species);
+  } catch (e) {
+    if (e instanceof TypeError) throw offline.offlineError('PokéAPI no responde por ahora.');
+    throw new Error(`PokéAPI no conoce "${d.species}". Corrige la especie (en inglés).`);
+  }
+  const types = offline.readCache('/catalogs/pokemon-types') || [];
+  const typeId = (name) => types.find((t) => t.name.toLowerCase() === name)?.id || null;
+  const image = (d.shiny ? info.shinyImage : info.image) || null;
+  return {
+    ...d,
+    species: _fill ? prettyName(d.species.trim().toLowerCase().replace(/\s+/g, '-')) : d.species,
+    image_url: _fill || !d.image_url ? image || d.image_url : d.image_url,
+    type1_id: _fill || !d.type1_id ? typeId(info.types[0]) : d.type1_id,
+    type2_id: _fill || !d.type1_id ? (info.types[1] ? typeId(info.types[1]) : null) : d.type2_id,
+  };
+}
+
+// Requests reales de cada cambio (también los usa la sincronización)
+const SEND = {
+  add: (op) => completeInfo(op.data).then((d) =>
+    request(`/scores/logs/${op.logId}/pokemon`, json('POST', d))),
+  update: (op) => completeInfo(op.data).then((d) =>
+    request(`/scores/pokemon/${op.pid}`, json('PUT', d))),
+  evolve: (op) => completeInfo(op.data).then((d) =>
+    request(`/scores/pokemon/${op.pid}/evolve`, json('PATCH', d))),
+  stat: (op) => request(`/scores/pokemon/${op.pid}/stat`, json('PATCH', op.data)),
+  dead: (op) => request(`/scores/pokemon/${op.pid}/dead`, json('PATCH', op.data)),
+  delete: (op) => request(`/scores/pokemon/${op.pid}`, { method: 'DELETE' }),
+};
+offline.setSender((op) => SEND[op.kind](op));
+
+// Cambios a los Pokémon de una bitácora: funcionan sin conexión (se guardan en cola)
+const change = (op) => offline.write(op, (pid) => SEND[op.kind]({ ...op, pid }));
+export const addScorePokemon = (logId, data) => change({ kind: 'add', logId, data });
+export const updateScorePokemon = (id, data) => change({ kind: 'update', pid: id, data });
 export const changeScoreStat = (id, field, delta) =>
-  request(`/scores/pokemon/${id}/stat`, json('PATCH', { field, delta }));
-export const setScoreDead = (id, is_dead) =>
-  request(`/scores/pokemon/${id}/dead`, json('PATCH', { is_dead }));
-export const deleteScorePokemon = (id) =>
-  request(`/scores/pokemon/${id}`, { method: 'DELETE' });
+  change({ kind: 'stat', pid: id, data: { field, delta } });
+export const setScoreDead = (id, is_dead) => change({ kind: 'dead', pid: id, data: { is_dead } });
+export const evolveScorePokemon = (id, data) => change({ kind: 'evolve', pid: id, data });
+export const deleteScorePokemon = (id) => change({ kind: 'delete', pid: id });
+
 export const getLegends = () => request('/legends');
 export const getLegendSources = () => request('/legends/sources');
 export const createLegend = (data) => request('/legends', json('POST', data));
 export const updateLegend = (id, data) => request(`/legends/${id}`, json('PUT', data));
 export const deleteLegend = (id) => request(`/legends/${id}`, { method: 'DELETE' });
-export const evolveScorePokemon = (id, data) =>
-  request(`/scores/pokemon/${id}/evolve`, json('PATCH', data));
 export const setLockeStatus = (id, status) =>
   request(`/lockes/${id}/status`, json('PATCH', { status }));
 // Series (vidas compartidas)

@@ -9,6 +9,7 @@ import Login from './pages/Login';
 import { getSession } from './session';
 import Series from './pages/Series';
 import TablaTipos from './pages/TablaTipos';
+import OfflineBar from './components/OfflineBar';
 
 export default function App() {
   const [session, setSession] = useState(getSession);
@@ -17,6 +18,7 @@ export default function App() {
 
   return (
     <>
+      <OfflineBar />
       <Routes>
         <Route path="/" element={<Mostrar />} />
         <Route path="/admin" element={<Administrar />} />
