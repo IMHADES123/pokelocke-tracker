@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import * as api from '../api';
+import useOnSync from '../useOnSync';
 import Navbar from '../components/Navbar';
 import Modal from '../components/Modal';
 import OwnerFilter, { passes } from '../components/OwnerFilter';
@@ -77,6 +78,8 @@ export default function Series() {
 
   const fail = (e) => setError(e.message);
   const load = () => api.getSeries().then(setSeries).catch(fail);
+
+  useOnSync(load); // las vidas dependen de las muertes en bitácoras
 
   useEffect(() => {
     load();

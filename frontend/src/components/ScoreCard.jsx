@@ -68,6 +68,7 @@ export default function ScoreCard({ p, onStat, onEdit, onDead, onEvolve, readOnl
           {p.shiny && <span title="Shiny"> ✨</span>}
         </h3>
         <p className="muted">{p.species}</p>
+        {p._pending && <p className="pending-tag">⏳ Sin subir: se guarda al volver el internet</p>}
 
         <div className="badges">
           {p.type1 && <TypeBadge name={p.type1} color={p.type1_color} />}

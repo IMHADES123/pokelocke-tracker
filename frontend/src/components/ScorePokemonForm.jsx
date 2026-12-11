@@ -14,6 +14,10 @@ export default function ScorePokemonForm({ initial, pokemonTypes, onSave, onCanc
     mvps: initial?.mvps ?? 0,
     shiny: initial?.shiny || false,
   });
+  // Especie + shiny para los que ya se cargaron imagen y tipos; si al guardar no coincide
+  // (p. ej. sin internet), se completan solos con PokéAPI al sincronizar
+  const infoKey = (x) => `${x.species.trim().toLowerCase()}|${!!x.shiny}`;
+  const [filled, setFilled] = useState(initial ? infoKey(f) : '');
   const [msg, setMsg] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -33,9 +37,12 @@ export default function ScorePokemonForm({ initial, pokemonTypes, onSave, onCanc
         type1_id: typeId(info.types[0]),
         type2_id: info.types[1] ? typeId(info.types[1]) : '',
       }));
+      setFilled(infoKey(f));
       setMsg('✔ Imagen y tipos cargados.');
     } catch (e) {
-      setMsg(`⚠ ${e.message}`);
+      setMsg(e instanceof TypeError
+        ? '📴 Sin internet: guarda así y la imagen y los tipos se completan solos al volver la conexión.'
+        : `⚠ ${e.message}`);
     } finally {
       setLoading(false);
     }
@@ -51,6 +58,7 @@ export default function ScorePokemonForm({ initial, pokemonTypes, onSave, onCanc
         ...p,
         image_url: (shiny ? info.shinyImage : info.image) || p.image_url,
       }));
+      setFilled(infoKey({ ...f, shiny }));
     } catch {
       /* se queda con la imagen actual */
     }
@@ -65,6 +73,7 @@ export default function ScorePokemonForm({ initial, pokemonTypes, onSave, onCanc
       kills: Number(f.kills) || 0,
       assists: Number(f.assists) || 0,
       mvps: Number(f.mvps) || 0,
+      _fill: !!initial && infoKey(f) !== filled, // cambió especie o shiny sin recargar imagen
     });
   };
 
