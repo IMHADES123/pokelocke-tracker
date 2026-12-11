@@ -5,7 +5,7 @@ import { isMine } from '../session';
 
 const LAST = 5; // combates en la racha "Últimos"
 
-// Tabla tipo liga: 1) más combates ganados, 2) más victorias 2-0, 3) más Pokémon vivos en sus victorias
+// Tabla tipo liga: 1) más combates ganados, 2) más victorias 2-0, 3) más Pokémon vivos en las peleas que ganó
 function standings(trainers, battles) {
   const rows = trainers.map((name) => ({
     name, pj: 0, g: 0, p: 0, w20: 0, w21: 0, rf: 0, rc: 0, vivos: 0, form: [],
@@ -20,7 +20,15 @@ function standings(trainers, battles) {
     if (b.loser_rounds === 0) w.w20++; else w.w21++;
     w.rf += 2; w.rc += b.loser_rounds;
     l.rf += b.loser_rounds; l.rc += 2;
-    w.vivos += b.survivors;
+    // Vivos: los que le quedaron a cada uno en las peleas que ganó (combates viejos: un solo número del ganador)
+    if (b.rounds?.length) {
+      for (const r of b.rounds) {
+        const t = find(r.winner);
+        if (t) t.vivos += r.survivors;
+      }
+    } else {
+      w.vivos += b.survivors || 0;
+    }
     w.form.push('G'); l.form.push('P');
   }
   rows.forEach((r) => { r.form = r.form.slice(-LAST); });
@@ -30,48 +38,72 @@ function standings(trainers, battles) {
 const fmtDate = (d) =>
   new Date(d).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' });
 
-function BattleForm({ trainers, initial, onSave, onCancel, onDelete }) {
-  const [winner, setWinner] = useState(initial?.winner || '');
-  const [loserRounds, setLoserRounds] = useState(initial?.loser_rounds ?? 0);
-  const [survivors, setSurvivors] = useState(initial?.survivors || 0);
-  const [note, setNote] = useState(initial?.note || '');
-  const ready = winner && survivors >= 1;
-
+// Una pelea: quién la ganó y cuántos Pokémon le quedaron vivos
+function RoundPicker({ n, trainers, value, onChange }) {
   const pick = (active) => `battle-choice ${active ? 'active' : ''}`;
-  const submit = (e) => {
-    e.preventDefault();
-    if (ready) onSave({ winner, loser_rounds: loserRounds, survivors, note });
-  };
-
   return (
-    <form className="form" onSubmit={submit}>
+    <div className="battle-round">
+      <h4>Pelea {n}</h4>
       <div className="battle-field">
         <span>¿Quién ganó?</span>
         <div className="battle-choices">
           {trainers.map((t) => (
-            <button type="button" key={t} className={pick(winner === t)} onClick={() => setWinner(t)}>
+            <button type="button" key={t} className={pick(value.winner === t)}
+              onClick={() => onChange({ ...value, winner: t })}>
               {t}
             </button>
           ))}
         </div>
       </div>
       <div className="battle-field">
-        <span>Marcador</span>
+        <span>Pokémon vivos{value.winner ? ` de ${value.winner}` : ' del ganador'} al terminar</span>
         <div className="battle-choices">
-          <button type="button" className={pick(loserRounds === 0)} onClick={() => setLoserRounds(0)}>2-0</button>
-          <button type="button" className={pick(loserRounds === 1)} onClick={() => setLoserRounds(1)}>2-1</button>
-        </div>
-      </div>
-      <div className="battle-field">
-        <span>Pokémon vivos del ganador al terminar</span>
-        <div className="battle-choices">
-          {[1, 2, 3, 4, 5, 6].map((n) => (
-            <button type="button" key={n} className={pick(survivors === n)} onClick={() => setSurvivors(n)}>
-              {n}
+          {[1, 2, 3, 4, 5, 6].map((k) => (
+            <button type="button" key={k} className={pick(value.survivors === k)}
+              onClick={() => onChange({ ...value, survivors: k })}>
+              {k}
             </button>
           ))}
         </div>
       </div>
+    </div>
+  );
+}
+
+const EMPTY = { winner: '', survivors: 0 };
+
+function BattleForm({ trainers, initial, onSave, onCancel, onDelete }) {
+  const start = initial?.rounds?.length
+    ? initial.rounds.map((r) => ({ winner: trainers.find((t) => t.toLowerCase() === r.winner.toLowerCase()) || r.winner, survivors: r.survivors }))
+    : [];
+  const [rounds, setRounds] = useState([0, 1, 2].map((i) => start[i] || EMPTY));
+  const [note, setNote] = useState(initial?.note || '');
+
+  const set = (i) => (v) => setRounds((rs) => rs.map((r, j) => (j === i ? v : r)));
+  const done = (r) => r.winner && r.survivors >= 1;
+  const [r1, r2, r3] = rounds;
+  // La tercera pelea solo hace falta si las dos primeras quedaron 1-1
+  const needThird = done(r1) && done(r2) && r1.winner !== r2.winner;
+  const used = needThird ? rounds : rounds.slice(0, 2);
+  const ready = used.every(done);
+  const winner = ready ? (needThird ? r3.winner : r1.winner) : null;
+  const loser = winner && trainers.find((t) => t !== winner);
+
+  const submit = (e) => {
+    e.preventDefault();
+    if (ready) onSave({ rounds: used, note });
+  };
+
+  return (
+    <form className="form" onSubmit={submit}>
+      <RoundPicker n={1} trainers={trainers} value={r1} onChange={set(0)} />
+      <RoundPicker n={2} trainers={trainers} value={r2} onChange={set(1)} />
+      {needThird && <RoundPicker n={3} trainers={trainers} value={r3} onChange={set(2)} />}
+      <p className="battle-result">
+        {winner
+          ? <>Resultado: <strong>{winner} {needThird ? '2-1' : '2-0'}</strong> {loser}</>
+          : needThird ? 'Van 1-1: registra la pelea 3.' : 'Marca las peleas para ver el resultado.'}
+      </p>
       <label>
         Nota (opcional)
         <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={200}
@@ -173,7 +205,7 @@ export default function DuelBattles({ lockeId }) {
                   <th title="Ganados 2-0">2-0</th>
                   <th title="Ganados 2-1">2-1</th>
                   <th className="opt" title="Rondas a favor y en contra">Rondas</th>
-                  <th title="Pokémon que sobrevivieron en sus victorias">Vivos</th>
+                  <th title="Pokémon vivos sumando las peleas que ganó">Vivos</th>
                   <th className="opt">Últimos</th>
                 </tr>
               </thead>
@@ -200,7 +232,7 @@ export default function DuelBattles({ lockeId }) {
             </table>
           </div>
           <p className="battle-help">
-            Orden: 1) más combates ganados · 2) más victorias 2-0 · 3) más Pokémon vivos en sus victorias.
+            Orden: 1) más combates ganados · 2) más victorias 2-0 · 3) más Pokémon vivos sumando las peleas que ganó.
             G = ganó, P = perdió.
           </p>
 
@@ -216,7 +248,11 @@ export default function DuelBattles({ lockeId }) {
                     <strong>{roundsOf(b, t1)} - {roundsOf(b, t2)}</strong>
                     <span className={won1 ? 'muted' : 'win'}>{t2}</span>
                   </div>
-                  <span className="battle-alive">{b.survivors} vivo{b.survivors === 1 ? '' : 's'} de {b.winner}</span>
+                  <span className="battle-alive">
+                    {b.rounds?.length
+                      ? b.rounds.map((r) => `P${r.round_no}: ${r.winner} (${r.survivors} vivo${r.survivors === 1 ? '' : 's'})`).join(' · ')
+                      : `${b.survivors} vivo${b.survivors === 1 ? '' : 's'} de ${b.winner}`}
+                  </span>
                   <span className="muted battle-date">
                     {fmtDate(b.created_at)}{b.note ? ` · ${b.note}` : ''}
                   </span>

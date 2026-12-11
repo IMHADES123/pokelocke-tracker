@@ -150,6 +150,14 @@ exports.updateLocke = async (req, res) => {
           [req.params.id, o.trainer, tr.trainer, o.trainer2, tr.trainer2]
         );
       }
+      await client.query(
+        `UPDATE duel_rounds r SET winner = CASE
+           WHEN lower(r.winner) = lower($2) THEN $3
+           WHEN $5::text IS NOT NULL AND lower(r.winner) = lower($4) THEN $5
+           ELSE r.winner END
+         FROM duel_battles b WHERE b.id = r.battle_id AND b.locke_id = $1`,
+        [req.params.id, o.trainer, tr.trainer, o.trainer2, tr.trainer2]
+      );
     }
     await client.query('COMMIT');
     res.json(rows[0]);

@@ -9,6 +9,7 @@ const PG_ERRORS = {
   '22P02': [400, 'Algún dato tiene un formato inválido (por ejemplo, un id que no es número)'],
   '22001': [400, 'Algún texto es demasiado largo'],
   '22003': [400, 'Algún número está fuera de rango'],
+  '42P01': [500, 'Falta una tabla en la base de datos: corre los SQL pendientes de database/'],
 };
 
 function notFound(req, res) {

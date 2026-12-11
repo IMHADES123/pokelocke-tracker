@@ -30,6 +30,7 @@ database/  SQL sueltos que se aplican a mano, en este orden:
   → megalocke_v4.sql → lives_v5.sql → indexes.sql → duallocke_v6.sql
   → unique_keys_v7.sql → champion_position_v8.sql
   → lives_mode_v9.sql → trainers_v10.sql → duel_battles_v11.sql
+  → duel_rounds_v12.sql
 ```
 
 Comandos: `cd backend && npm run dev` (nodemon, puerto 4000) · `cd frontend && npm run dev` · `npm run lint`.
@@ -68,7 +69,10 @@ y para eso necesita la `ACCESS_KEY` del servidor (si está definida). Un 401 en 
 - Claves únicas (`unique_keys_v7.sql`): `legends (lower(trainer), evo_line, lower(nickname))` y
   `score_pokemon (log_id, evo_line, lower(nickname))`.
 - `duel_battles` (solo Duallocke): combates al mejor de 3 entre los dos entrenadores del locke: `winner`,
-  `loser_rounds` (0 = 2-0, 1 = 2-1), `survivors` (1..6, vivos del ganador), `note`. Cascade al borrar el locke.
+  `loser_rounds` (0 = 2-0, 1 = 2-1), `note`; ambos se calculan de sus peleas al guardar. `survivors` solo queda
+  en combates viejos (antes de v12). Cascade al borrar el locke.
+- `duel_rounds` → duel_battles: las 2 o 3 peleas del combate (`round_no`, `winner`, `survivors` 1..6 = vivos de
+  quien ganó esa pelea). 2-0 = las dos primeras del mismo; 1-1 exige la tercera.
 - `legends`: ficha manual (nickname, trainer, evo_line, gender, image_url, extra_points, extra_notes).
   Se une a lo demás **por texto**: `lower(trainer) + evo_line + lower(nickname)`, sin FK.
 - `locke_series`: serie Megalocke (start_lives, bonus_lives, bonus_if_deaths_under, trainer, locke_type_id).
@@ -95,7 +99,7 @@ y para eso necesita la `ACCESS_KEY` del servidor (si está definida). Un 401 en 
   - + extra_points manuales. Aparece si total ≥ 1 o si tiene ficha manual. Orden: total, luego score.
 - **Combates al mejor de 3** (Duallocke): se ven en la bitácora de cada entrenador (y en el Historial, solo lectura)
   con marcador, tabla tipo liga y lista (`components/DuelBattles.jsx`). Orden de la tabla: más victorias, luego más
-  victorias 2-0, luego más Pokémon vivos sumados en sus victorias. Cualquiera de los dos registra/edita/borra,
+  victorias 2-0, luego más Pokémon vivos sumando las peleas que ganó. Cualquiera de los dos registra/edita/borra,
   solo con el locke `en_curso`.
 - **Vidas**: muertes = Pokémon `is_dead` en bitácoras del locke. Las muertes solo importan cuando el locke
   tiene vidas; sin vidas no se registran todas las capturas, así que no se calcula derrota por muertes.
