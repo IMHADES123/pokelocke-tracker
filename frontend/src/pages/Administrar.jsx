@@ -8,6 +8,7 @@ import ChampionForm from '../components/ChampionForm';
 import LivesBadge from '../components/LivesBadge';
 import OwnerFilter, { passes } from '../components/OwnerFilter';
 import { isMine, myName } from '../session';
+import ZoomImage from '../components/ZoomImage';
 
 const STATUS_LABEL = { ganado: 'Ganado', perdido: 'Perdido', en_curso: 'En curso' };
 const MAX_CHAMPIONS = 6; // por entrenador
@@ -178,7 +179,7 @@ export default function Administrar() {
                         <div key={c.id} className="admin-item">
                           <div className="admin-champ">
                             {c.image_url && (
-                              <img src={c.image_url} alt={c.species} loading="lazy" />
+                              <ZoomImage src={c.image_url} alt={c.species} caption={`${c.nickname} (${c.species})`} loading="lazy" />
                             )}
                             <div>
                               <strong>{c.position ? `#${c.position} ` : ''}{c.nickname}</strong>

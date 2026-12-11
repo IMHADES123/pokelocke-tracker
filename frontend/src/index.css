@@ -90,6 +90,7 @@ button { font-family: inherit; cursor: pointer; }
 .card-image::after {
   content: ''; position: absolute; inset: 0;
   background: linear-gradient(to bottom, transparent 55%, var(--panel));
+  pointer-events: none; /* deja tocar la imagen para verla en grande */
 }
 .card-body { padding: 8px 20px 20px; }
 .card-body h3 { font-size: 24px; }
@@ -644,3 +645,21 @@ a.btn-add { text-decoration: none; display: inline-block; }
   .gd-evo-mon { min-width: 80px; }
   .gd-evo-mon img { width: 56px; height: 56px; }
 }
+
+/* Imagen ampliada al tocarla (ZoomImage) */
+.zoomable { cursor: zoom-in; }
+.zoom-backdrop {
+  position: fixed; inset: 0; z-index: 50; background: #000e; backdrop-filter: blur(6px);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 24px 16px; cursor: zoom-out; animation: zoom-in .15s ease-out;
+}
+.zoom-img {
+  max-width: min(92vw, 720px); max-height: 80vh; object-fit: contain;
+  filter: drop-shadow(0 8px 30px #0008);
+}
+.zoom-caption { margin-top: 12px; color: var(--text); font-weight: 700; font-size: 18px; text-align: center; }
+.zoom-close {
+  position: absolute; top: 14px; right: 14px; width: 40px; height: 40px; border-radius: 50%;
+  background: #fff2; color: #fff; border: 1px solid #fff4; font-size: 18px; cursor: pointer;
+}
+@keyframes zoom-in { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: none; } }

@@ -29,6 +29,7 @@ frontend/  React 19 + Vite 8 + React Router 7 (ESM). Lint: oxlint. Despliegue: V
   src/data/guia.json      Índice de la Guía Pokémon (generado con scripts/build-guide-data.mjs desde los CSV de PokéAPI)
   src/guia.js             Guía: carga el índice, búsqueda en inglés/español/latino, movimientos por juego (PokéAPI)
   src/components/*.jsx    Formularios, tarjetas, modal, navbar
+  src/components/ZoomImage.jsx  Imagen que se ve en grande al tocarla (Leyendas, bitácora, Hall de la Fama, Administrar)
 database/  SQL sueltos que se aplican a mano, en este orden:
   schema.sql → seed.sql → scores.sql → legends.sql → legends_v2.sql → trainers_v3.sql
   → megalocke_v4.sql → lives_v5.sql → indexes.sql → duallocke_v6.sql

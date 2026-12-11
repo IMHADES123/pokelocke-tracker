@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import TypeBadge from './TypeBadge';
 import GuideLink from './GuideLink';
+import ZoomImage from './ZoomImage';
 
 const GENDER = {
   M: { symbol: '♂', color: '#4aa3ff' },
@@ -15,7 +16,7 @@ export default function ChampionCard({ champion: c }) {
   return (
     <article className="card">
       <div className="card-image">
-        {c.image_url && <img src={c.image_url} alt={c.species} loading="lazy" />}
+        {c.image_url && <ZoomImage src={c.image_url} alt={c.species} caption={`${c.nickname} (${c.species})`} loading="lazy" />}
       </div>
 
       <div className="card-body">

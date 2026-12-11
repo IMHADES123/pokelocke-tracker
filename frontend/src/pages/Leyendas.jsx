@@ -7,6 +7,7 @@ import LegendImageForm from '../components/LegendImageForm';
 import OwnerFilter, { passes } from '../components/OwnerFilter';
 import { isMine } from '../session';
 import useOnSync from '../useOnSync';
+import ZoomImage from '../components/ZoomImage';
 
 const GENDER = {
   M: { symbol: '♂', color: '#4aa3ff' },
@@ -23,7 +24,7 @@ function LegendCard({ l, rank, onEdit, onDelete, onCustomize }) {
     <article className="card legend-card">
       <div className="card-image score-image">
         <span className="legend-rank">#{rank}</span>
-        {l.image_url && <img src={api.imageSrc(l.image_url)} alt={l.nickname} loading="lazy" />}
+        {l.image_url && <ZoomImage src={api.imageSrc(l.image_url)} alt={l.nickname} loading="lazy" />}
       </div>
       <div className="card-body">
         <h3>

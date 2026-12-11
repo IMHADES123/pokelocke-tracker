@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import TypeBadge from './TypeBadge';
 import GuideLink from './GuideLink';
+import ZoomImage from './ZoomImage';
 
 const GENDER = {
   M: { symbol: '♂', color: '#4aa3ff' },
@@ -59,7 +60,7 @@ export default function ScoreCard({ p, onStat, onEdit, onDead, onEvolve, readOnl
   return (
     <article className={`card score-card ${p.is_dead ? 'dead' : ''}`}>
       <div className="card-image score-image">
-        {p.image_url && <img src={p.image_url} alt={p.species} loading="lazy" />}
+        {p.image_url && <ZoomImage src={p.image_url} alt={p.species} caption={`${p.nickname} (${p.species})`} loading="lazy" />}
       </div>
 
       <div className="card-body">
