@@ -28,7 +28,7 @@ export default function EvolveForm({ pokemon, pokemonTypes, onSave, onCancel }) 
       // Se guarda solo la especie; imagen y tipos se completan con PokéAPI al sincronizar
       try {
         await onSave({ species: name.trim(), image_url: null, type1_id: null, type2_id: null,
-          shiny: pokemon.shiny, _fill: true });
+          shiny: pokemon.shiny, gender: pokemon.gender, _fill: true });
       } catch (e) {
         setError(e.message);
         setSaving(false);
@@ -36,7 +36,7 @@ export default function EvolveForm({ pokemon, pokemonTypes, onSave, onCancel }) 
       return;
     }
     try {
-      const info = await fetchPokemonInfo(name);
+      const info = await fetchPokemonInfo(name, { gender: pokemon.gender });
       await onSave({
         species: prettyName(name),
         image_url: (pokemon.shiny ? info.shinyImage : info.image) || pokemon.image_url,

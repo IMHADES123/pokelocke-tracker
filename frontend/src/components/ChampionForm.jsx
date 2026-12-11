@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { fetchPokemonInfo } from '../pokeapi';
+import usePokeInfo from '../usePokeInfo';
+import FormSelect from './FormSelect';
 
 export default function ChampionForm({
   initial, pokemonTypes, natures, trainers = [], defaultTrainer, onSave, onCancel,
@@ -21,6 +22,7 @@ export default function ChampionForm({
   });
   const [msg, setMsg] = useState('');
   const [loading, setLoading] = useState(false);
+  const { forms, form, setForm, load } = usePokeInfo(initial);
 
   const set = (k) => (e) => setF((p) => ({ ...p, [k]: e.target.value }));
   const typeId = (name) =>
@@ -31,9 +33,10 @@ export default function ChampionForm({
     setLoading(true);
     setMsg('');
     try {
-      const info = await fetchPokemonInfo(f.species);
+      const info = await load(f);
       setF((p) => ({
         ...p,
+        species: info.species || p.species,
         image_url: (p.shiny ? info.shinyImage : info.image) || p.image_url,
         type1_id: typeId(info.types[0]),
         type2_id: info.types[1] ? typeId(info.types[1]) : '',
@@ -48,15 +51,22 @@ export default function ChampionForm({
     }
   };
 
-  const toggleShiny = async (e) => {
-    const shiny = e.target.checked;
-    setF((p) => ({ ...p, shiny }));
-    if (!f.species.trim()) return;
+  // Cambiar shiny, género o forma vuelve a pedir la imagen; la forma también cambia tipos y habilidad
+  const refresh = async (next, nextForm) => {
+    setF(next);
+    if (nextForm !== undefined) setForm(nextForm);
+    if (!next.species.trim()) return;
     try {
-      const info = await fetchPokemonInfo(f.species);
+      const info = await load(next, nextForm);
       setF((p) => ({
         ...p,
-        image_url: (shiny ? info.shinyImage : info.image) || p.image_url,
+        image_url: (next.shiny ? info.shinyImage : info.image) || p.image_url,
+        ...(nextForm !== undefined && {
+          type1_id: typeId(info.types[0]),
+          type2_id: info.types[1] ? typeId(info.types[1]) : '',
+          ability: info.ability,
+          ability_description: info.description,
+        }),
       }));
     } catch {
       /* se queda con la imagen actual */
@@ -109,8 +119,9 @@ export default function ChampionForm({
       {msg && <p className="form-msg">{msg}</p>}
 
       <div className="form-row">
+        <FormSelect forms={forms} form={form} onChange={(v) => refresh(f, v)} />
         <label>Género
-          <select value={f.gender} onChange={set('gender')}>
+          <select value={f.gender} onChange={(e) => refresh({ ...f, gender: e.target.value })}>
             <option value="M">♂ Macho</option>
             <option value="F">♀ Hembra</option>
             <option value="N">Sin género</option>
@@ -144,7 +155,7 @@ export default function ChampionForm({
       </div>
 
       <label className="check">
-        <input type="checkbox" checked={f.shiny} onChange={toggleShiny} />
+        <input type="checkbox" checked={f.shiny} onChange={(e) => refresh({ ...f, shiny: e.target.checked })} />
         ✨ Es shiny
       </label>
 
