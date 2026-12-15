@@ -17,7 +17,7 @@ import { isMine, myName } from '../session';
 import useOnSync from '../useOnSync';
 import useFocusPokemon from '../useFocusPokemon';
 import Podium from '../components/LogPodium';
-import { teamOf, mvpOf } from '../logUtils';
+import { teamOf, mvpOf, lockeTypeColor } from '../logUtils';
 
 const MAX_LOGS = 5; // bitácoras en curso por entrenador
 const low = (t) => (t || '').toLowerCase();
@@ -352,6 +352,7 @@ export default function Bitacoras() {
                       <div className="hall-card-title">
                         <h2>{l.name}</h2>
                         <span className="hall-status ongoing"><span className="dot" />En curso</span>
+                        {l.locke_type && <span className="lk-type" style={{ '--tc': lockeTypeColor(l.locke_type) }}>{l.locke_type}</span>}
                       </div>
                       <div className="hall-chips">
                         <span>{l.trainer}</span>
@@ -385,7 +386,7 @@ export default function Bitacoras() {
                   <div className="hall-card-title">
                     <h2>{ref.locke_name}</h2>
                     <span className="hall-status ongoing"><span className="dot" />En curso</span>
-                    <span className="hall-status duo">Duallocke</span>
+                    <span className="lk-type" style={{ '--tc': lockeTypeColor(ref.locke_type || 'Duallocke') }}>{ref.locke_type || 'Duallocke'}</span>
                   </div>
                   <ActionMenu items={menuFor(ref, own)} />
                 </div>

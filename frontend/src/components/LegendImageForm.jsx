@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { imageSrc } from '../api';
+import LegendPreview from './LegendPreview';
 
 const MAX_SIDE = 512; // px: suficiente para la tarjeta y pesa poco (~50 KB)
 const MAX_GIF = 1.5 * 1024 * 1024;
@@ -44,12 +45,20 @@ export default function LegendImageForm({ legend, onSave, onCancel }) {
   const [data, setData] = useState(null); // data URL de la imagen subida
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
+  const [drag, setDrag] = useState(false);
+  const [fileName, setFileName] = useState('');
 
-  const pickFile = async (e) => {
-    const file = e.target.files?.[0];
+  const loadFile = async (file) => {
     if (!file) return;
+    setFileName(file.name);
     setMsg('');
     try { setData(await prepareFile(file)); } catch (err) { setMsg(err.message); setData(null); }
+  };
+  const pickFile = (e) => loadFile(e.target.files?.[0]);
+  const onDrop = (e) => {
+    e.preventDefault();
+    setDrag(false);
+    loadFile(e.dataTransfer.files?.[0]);
   };
 
   // Vista previa: lo nuevo, o lo que ya tiene
@@ -73,37 +82,55 @@ export default function LegendImageForm({ legend, onSave, onCancel }) {
     save({ data });
   };
 
+  const shown = legend.image_url ? imageSrc(legend.image_url) : '';
+
   return (
     <form className="form" onSubmit={submit}>
-      <p className="form-msg">
-        La imagen se guarda en el servidor y la ven los dos. Se queda así hasta que la cambies o
-        la quites; si la quitas vuelve la de PokéAPI.
-      </p>
+      <LegendPreview
+        before={shown}
+        image={preview || shown}
+        nickname={legend.nickname}
+        species={legend.species?.[0]}
+        trainer={legend.trainer}
+        total={legend.total}
+      />
 
-      <div className="chips">
-        <button type="button" className={`chip ${mode === 'url' ? 'on' : ''}`}
-          onClick={() => setMode('url')}>Pegar URL</button>
-        <button type="button" className={`chip ${mode === 'file' ? 'on' : ''}`}
-          onClick={() => setMode('file')}>Subir imagen</button>
+      <div className="lgi-tabs" role="tablist" aria-label="Cómo poner la imagen">
+        <button type="button" role="tab" aria-selected={mode === 'url'} className={mode === 'url' ? 'on' : ''}
+          onClick={() => setMode('url')}>🔗 Pegar URL</button>
+        <button type="button" role="tab" aria-selected={mode === 'file'} className={mode === 'file' ? 'on' : ''}
+          onClick={() => setMode('file')}>📤 Subir imagen</button>
+        <span className="lgi-tab-glow" style={{ '--i': mode === 'url' ? 0 : 1 }} aria-hidden="true" />
       </div>
 
       {mode === 'url' ? (
-        <label>URL de la imagen
+        <label>URL de la imagen (PNG, JPG, WEBP o GIF)
           <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://..."
-            inputMode="url" autoFocus />
+            inputMode="url" />
         </label>
       ) : (
-        <label>Imagen (PNG, JPG, WEBP o GIF)
+        <label
+          className={`lgi-drop ${drag ? 'drag' : ''} ${data ? 'has' : ''}`}
+          onDragOver={(e) => { e.preventDefault(); setDrag(true); }}
+          onDragLeave={() => setDrag(false)}
+          onDrop={onDrop}
+        >
           <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={pickFile} />
+          <span className="lgi-drop-icon" aria-hidden="true">{data ? '✅' : '🖼️'}</span>
+          <strong>{data ? fileName || 'Imagen lista' : 'Toca para elegir una imagen'}</strong>
+          <small>{data ? 'Toca para cambiarla' : 'o arrástrala aquí · PNG, JPG, WEBP o GIF (máx. 1.5 MB)'}</small>
         </label>
       )}
 
-      {preview && (
-        <img className="form-preview" src={preview} alt="Vista previa"
-          onError={() => mode === 'url' && setMsg('No se pudo cargar esa URL; revisa que sea una imagen')}
+      {preview && mode === 'url' && (
+        <img className="lgi-probe" src={preview} alt=""
+          onError={() => setMsg('No se pudo cargar esa URL; revisa que sea una imagen')}
           onLoad={() => setMsg('')} />
       )}
       {msg && <p className="error" style={{ padding: 0 }}>⚠ {msg}</p>}
+      <p className="form-msg">
+        💾 La ven los dos y se queda hasta que la cambies o la quites; si la quitas vuelve la de PokéAPI.
+      </p>
 
       <div className="form-actions">
         {current && (

@@ -105,13 +105,13 @@ exports.getLegends = async (req, res) => {
 exports.getSources = async (req, res) => {
   const entries = await pool.query(`
     SELECT DISTINCT ON (lower(t.trainer), t.evo_line, lower(t.nickname))
-           t.nickname, t.trainer, t.species, t.evo_line
+           t.nickname, t.trainer, t.species, t.evo_line, t.image_url
     FROM (
-      SELECT p.nickname, s.trainer, p.species, COALESCE(p.evo_line, lower(p.species)) AS evo_line
+      SELECT p.nickname, s.trainer, p.species, COALESCE(p.evo_line, lower(p.species)) AS evo_line, p.image_url
       FROM score_pokemon p
       JOIN score_logs s ON s.id = p.log_id JOIN lockes l ON l.id = s.locke_id
       UNION ALL
-      SELECT c.nickname, c.trainer, c.species, COALESCE(c.evo_line, lower(c.species))
+      SELECT c.nickname, c.trainer, c.species, COALESCE(c.evo_line, lower(c.species)), c.image_url
       FROM champions c JOIN lockes l ON l.id = c.locke_id
     ) t
     ORDER BY lower(t.trainer), t.evo_line, lower(t.nickname)`);

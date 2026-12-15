@@ -288,19 +288,89 @@ export function livesLeft(lockes, pokemon, name) {
 
 // ---------- Logros ----------
 
+// Ayudas de los logros
+const wonOf = (p) => p.lockes.filter((l) => l.status === 'ganado');
+const wonType = (p, name) => wonOf(p).filter((l) => low(l.locke_type).includes(name)).length;
+const distinct = (arr) => new Set(arr.filter(Boolean)).size;
+const deathsIn = (p, id) => p.pokemon.filter((x) => x.locke_id === id && x.is_dead).length;
+const maxOf = (arr, f) => arr.reduce((m, x) => Math.max(m, Number(f(x)) || 0), 0);
+// Ganó un locke justo después de perder otro (por fecha de inicio)
+const phoenix = (p) => {
+  const done = p.lockes.filter((l) => l.status !== 'en_curso')
+    .sort((a, b) => new Date(a.created_at) - new Date(b.created_at) || a.id - b.id);
+  return done.some((l, i) => i > 0 && l.status === 'ganado' && done[i - 1].status === 'perdido') ? 1 : 0;
+};
+const hardDiff = (p) => wonOf(p).filter((l) => /dif|hard|extrem|expert|brutal/.test(low(l.difficulty))).length;
+
+// cat = categoría (filtro); tier = 1 bronce, 2 plata, 3 oro, 4 diamante (color de la medalla)
+export const ACH_CATS = [
+  { key: 'lockes', label: 'Lockes', icon: '🎮' },
+  { key: 'combate', label: 'Combate', icon: '⚔️' },
+  { key: 'vida', label: 'Supervivencia', icon: '❤️' },
+  { key: 'shiny', label: 'Shiny', icon: '✨' },
+  { key: 'hall', label: 'Hall y Leyendas', icon: '👑' },
+  { key: 'dual', label: 'Duallocke', icon: '🤺' },
+];
+
 export const ACHIEVEMENTS = [
-  { key: 'first', icon: '🥇', name: 'Primera victoria', desc: 'Gana tu primer locke', goal: 1, get: (p) => p.summary.ganado },
-  { key: 'vet', icon: '🎮', name: 'Veterano', desc: 'Juega 10 lockes', goal: 10, get: (p) => p.lockes.length },
-  { key: 'streak', icon: '🔥', name: 'Imparable', desc: 'Gana 3 lockes seguidos', goal: 3, get: (p) => p.bestStreak },
-  { key: 'perfect', icon: '😇', name: 'Locke perfecto', desc: 'Gana un locke sin muertes', goal: 1, get: (p) => p.perfect },
-  { key: 'shiny1', icon: '✨', name: 'Cazador shiny', desc: 'Consigue tu primer shiny', goal: 1, get: (p) => p.shinies },
-  { key: 'shiny5', icon: '🌟', name: 'Coleccionista shiny', desc: 'Consigue 5 shinys', goal: 5, get: (p) => p.shinies },
-  { key: 'kills', icon: '⚔️', name: 'Asesino serial', desc: 'Llega a 100 kills', goal: 100, get: (p) => p.kills },
-  { key: 'mvp', icon: '⭐', name: 'MVP estrella', desc: 'Llega a 25 MVP', goal: 25, get: (p) => p.mvps },
-  { key: 'hall', icon: '🏆', name: 'Equipo completo', desc: 'Llena un Hall de la Fama con 6', goal: 1, get: (p) => p.fullHalls },
-  { key: 'legend', icon: '👑', name: 'Nace una leyenda', desc: 'Ten tu primera leyenda', goal: 1, get: (p) => p.legends },
-  { key: 'ultra', icon: '💎', name: 'Ultra leyenda', desc: 'Una leyenda con 301 puntos', goal: 301, get: (p) => p.topLegend },
-  { key: 'duel', icon: '🤺', name: 'Rey del Duallocke', desc: 'Gana 10 combates al mejor de 3', goal: 10, get: (p) => p.duelWins },
-  { key: 'sweep', icon: '🧹', name: 'Barrida', desc: 'Gana 5 combates 2-0', goal: 5, get: (p) => p.sweeps },
-  { key: 'comeback', icon: '🔄', name: 'Remontada', desc: 'Gana un combate tras perder la primera pelea', goal: 1, get: (p) => p.comebacks },
+  // Lockes
+  { key: 'rookie', cat: 'lockes', tier: 1, icon: '🎒', name: 'Novato', desc: 'Juega tu primer locke', goal: 1, get: (p) => p.lockes.length },
+  { key: 'first', cat: 'lockes', tier: 1, icon: '🥇', name: 'Primera victoria', desc: 'Gana tu primer locke', goal: 1, get: (p) => p.summary.ganado },
+  { key: 'loss', cat: 'lockes', tier: 1, icon: '🌧️', name: 'Así se aprende', desc: 'Pierde tu primer locke', goal: 1, get: (p) => p.summary.perdido },
+  { key: 'wins5', cat: 'lockes', tier: 2, icon: '🏅', name: 'Entrenador experto', desc: 'Gana 5 lockes', goal: 5, get: (p) => p.summary.ganado },
+  { key: 'vet', cat: 'lockes', tier: 2, icon: '🎮', name: 'Veterano', desc: 'Juega 10 lockes', goal: 10, get: (p) => p.lockes.length },
+  { key: 'wins10', cat: 'lockes', tier: 3, icon: '🏆', name: 'Campeón de campeones', desc: 'Gana 10 lockes', goal: 10, get: (p) => p.summary.ganado },
+  { key: 'streak', cat: 'lockes', tier: 2, icon: '🔥', name: 'Imparable', desc: 'Gana 3 lockes seguidos', goal: 3, get: (p) => p.bestStreak },
+  { key: 'streak5', cat: 'lockes', tier: 4, icon: '☄️', name: 'Leyenda invicta', desc: 'Gana 5 lockes seguidos', goal: 5, get: (p) => p.bestStreak },
+  { key: 'phoenix', cat: 'lockes', tier: 2, icon: '🐦‍🔥', name: 'Ave fénix', desc: 'Gana un locke justo después de perder otro', goal: 1, get: phoenix },
+  { key: 'games', cat: 'lockes', tier: 2, icon: '🗺️', name: 'Trotamundos', desc: 'Juega 5 juegos distintos', goal: 5, get: (p) => distinct(p.lockes.map((l) => low(l.game))) },
+  { key: 'types', cat: 'lockes', tier: 3, icon: '🧭', name: 'Todoterreno', desc: 'Juega 4 tipos de locke distintos', goal: 4, get: (p) => distinct(p.lockes.map((l) => low(l.locke_type))) },
+  { key: 'nuz', cat: 'lockes', tier: 1, icon: '🟢', name: 'Nuzlocker', desc: 'Gana un Nuzlocke', goal: 1, get: (p) => wonType(p, 'nuz') },
+  { key: 'hard', cat: 'lockes', tier: 3, icon: '🔴', name: 'Corazón de acero', desc: 'Gana un Hardlocke', goal: 1, get: (p) => wonType(p, 'hard') },
+  { key: 'random', cat: 'lockes', tier: 2, icon: '🎲', name: 'Suerte de campeón', desc: 'Gana un Randomlocke', goal: 1, get: (p) => wonType(p, 'random') },
+  { key: 'ruleta', cat: 'lockes', tier: 2, icon: '🎡', name: 'La ruleta sonríe', desc: 'Gana un Ruletalocke', goal: 1, get: (p) => wonType(p, 'ruleta') },
+  { key: 'mega', cat: 'lockes', tier: 3, icon: '🔷', name: 'Megacampeón', desc: 'Gana un Megalocke', goal: 1, get: (p) => wonType(p, 'mega') },
+  { key: 'hardDiff', cat: 'lockes', tier: 3, icon: '🌶️', name: 'Modo difícil', desc: 'Gana un locke en dificultad difícil', goal: 1, get: hardDiff },
+  // Combate
+  { key: 'kills', cat: 'combate', tier: 1, icon: '⚔️', name: 'Asesino serial', desc: 'Llega a 100 kills', goal: 100, get: (p) => p.kills },
+  { key: 'kills500', cat: 'combate', tier: 2, icon: '🗡️', name: 'Arrasador', desc: 'Llega a 500 kills', goal: 500, get: (p) => p.kills },
+  { key: 'kills1000', cat: 'combate', tier: 4, icon: '☠️', name: 'Mil batallas', desc: 'Llega a 1000 kills', goal: 1000, get: (p) => p.kills },
+  { key: 'mvp', cat: 'combate', tier: 1, icon: '⭐', name: 'MVP estrella', desc: 'Llega a 25 MVP', goal: 25, get: (p) => p.mvps },
+  { key: 'mvp100', cat: 'combate', tier: 3, icon: '🌠', name: 'Constelación', desc: 'Llega a 100 MVP', goal: 100, get: (p) => p.mvps },
+  { key: 'assist', cat: 'combate', tier: 2, icon: '🤝', name: 'Trabajo en equipo', desc: 'Llega a 100 asistencias', goal: 100, get: (p) => p.assists },
+  { key: 'oneKills', cat: 'combate', tier: 3, icon: '🦾', name: 'Máquina de guerra', desc: 'Un Pokémon con 50 kills', goal: 50, get: (p) => maxOf(p.pokemon, (x) => x.kills) },
+  { key: 'oneScore', cat: 'combate', tier: 3, icon: '💯', name: 'Cien puntos', desc: 'Un Pokémon con 100 de score', goal: 100, get: (p) => maxOf(p.pokemon, (x) => x.score) },
+  { key: 'score1000', cat: 'combate', tier: 2, icon: '📈', name: 'Mil de score', desc: 'Suma 1000 de score entre todos', goal: 1000, get: (p) => p.score },
+  // Supervivencia
+  { key: 'catch50', cat: 'vida', tier: 1, icon: '🎯', name: 'Atrápalos ya', desc: 'Registra 50 Pokémon', goal: 50, get: (p) => p.captured },
+  { key: 'catch200', cat: 'vida', tier: 3, icon: '📚', name: 'Pokédex andante', desc: 'Registra 200 Pokémon', goal: 200, get: (p) => p.captured },
+  { key: 'perfect', cat: 'vida', tier: 3, icon: '😇', name: 'Locke perfecto', desc: 'Gana un locke sin muertes', goal: 1, get: (p) => p.perfect },
+  { key: 'perfect3', cat: 'vida', tier: 4, icon: '👼', name: 'Intocable', desc: 'Gana 3 lockes sin muertes', goal: 3, get: (p) => p.perfect },
+  { key: 'clean', cat: 'vida', tier: 2, icon: '🧼', name: 'Casi perfecto', desc: 'Gana un locke con 3 muertes o menos', goal: 1, get: (p) => wonOf(p).filter((l) => deathsIn(p, l.id) <= 3).length },
+  { key: 'tank', cat: 'vida', tier: 2, icon: '🛡️', name: 'Inmortal', desc: 'Un Pokémon vivo con 20 kills', goal: 20, get: (p) => maxOf(p.pokemon.filter((x) => !x.is_dead), (x) => x.kills) },
+  { key: 'lives', cat: 'vida', tier: 3, icon: '💖', name: 'Vidas de sobra', desc: 'Gana un locke con vidas sin perder ni la mitad', goal: 1,
+    get: (p) => wonOf(p).filter((l) => Number(l.start_lives) > 0 && deathsIn(p, l.id) <= Number(l.start_lives) / 2).length },
+  { key: 'grave', cat: 'vida', tier: 1, icon: '🪦', name: 'Cementerio lleno', desc: 'Llega a 50 caídos (ánimo…)', goal: 50, get: (p) => p.deaths },
+  // Shiny
+  { key: 'shiny1', cat: 'shiny', tier: 1, icon: '✨', name: 'Cazador shiny', desc: 'Consigue tu primer shiny', goal: 1, get: (p) => p.shinies },
+  { key: 'shiny5', cat: 'shiny', tier: 2, icon: '🌟', name: 'Coleccionista shiny', desc: 'Consigue 5 shinys', goal: 5, get: (p) => p.shinies },
+  { key: 'shiny10', cat: 'shiny', tier: 4, icon: '💫', name: 'Maestro shiny', desc: 'Consigue 10 shinys', goal: 10, get: (p) => p.shinies },
+  { key: 'shinyChamp', cat: 'shiny', tier: 3, icon: '🎇', name: 'Brillo en la liga', desc: 'Ten un campeón shiny', goal: 1, get: (p) => p.champions.filter((c) => c.shiny).length },
+  // Hall y Leyendas
+  { key: 'hall', cat: 'hall', tier: 2, icon: '🏆', name: 'Equipo completo', desc: 'Llena un Hall de la Fama con 6', goal: 1, get: (p) => p.fullHalls },
+  { key: 'hall5', cat: 'hall', tier: 4, icon: '🏛️', name: 'Museo de campeones', desc: 'Llena 5 Halls de la Fama', goal: 5, get: (p) => p.fullHalls },
+  { key: 'champs30', cat: 'hall', tier: 3, icon: '🎖️', name: 'Ejército de élite', desc: 'Ten 30 campeones', goal: 30, get: (p) => p.champs },
+  { key: 'rainbow', cat: 'hall', tier: 3, icon: '🌈', name: 'Arcoíris', desc: 'Campeones de 12 tipos distintos', goal: 12,
+    get: (p) => distinct(p.champions.flatMap((c) => [low(c.type1), low(c.type2)])) },
+  { key: 'natures', cat: 'hall', tier: 2, icon: '🌿', name: 'Naturalista', desc: 'Campeones con 10 naturalezas distintas', goal: 10, get: (p) => distinct(p.champions.map((c) => low(c.nature))) },
+  { key: 'legend', cat: 'hall', tier: 1, icon: '👑', name: 'Nace una leyenda', desc: 'Ten tu primera leyenda', goal: 1, get: (p) => p.legends },
+  { key: 'legends10', cat: 'hall', tier: 3, icon: '⛩️', name: 'Panteón', desc: 'Ten 10 leyendas', goal: 10, get: (p) => p.legends },
+  { key: 'epic', cat: 'hall', tier: 3, icon: '🔮', name: 'Épico', desc: 'Una leyenda con 151 puntos', goal: 151, get: (p) => p.topLegend },
+  { key: 'ultra', cat: 'hall', tier: 4, icon: '💎', name: 'Ultra leyenda', desc: 'Una leyenda con 301 puntos', goal: 301, get: (p) => p.topLegend },
+  // Duallocke
+  { key: 'duel1', cat: 'dual', tier: 1, icon: '🥊', name: 'Primer duelo', desc: 'Gana tu primer combate al mejor de 3', goal: 1, get: (p) => p.duelWins },
+  { key: 'duel', cat: 'dual', tier: 3, icon: '🤺', name: 'Rey del Duallocke', desc: 'Gana 10 combates al mejor de 3', goal: 10, get: (p) => p.duelWins },
+  { key: 'sweep', cat: 'dual', tier: 2, icon: '🧹', name: 'Barrida', desc: 'Gana 5 combates 2-0', goal: 5, get: (p) => p.sweeps },
+  { key: 'comeback', cat: 'dual', tier: 2, icon: '🔄', name: 'Remontada', desc: 'Gana un combate tras perder la primera pelea', goal: 1, get: (p) => p.comebacks },
+  { key: 'dualWin', cat: 'dual', tier: 2, icon: '💞', name: 'Juntos hasta el final', desc: 'Gana un Duallocke', goal: 1, get: (p) => wonType(p, 'dual') },
 ];

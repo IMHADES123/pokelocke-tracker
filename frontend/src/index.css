@@ -2307,3 +2307,49 @@ a.btn-add { text-decoration: none; display: inline-block; }
   .tt-hero-types { font-size: 17px; }
   .tt-cov-who:empty { display: none; }
 }
+
+/* Cada tipo de locke con su color (lockeTypeColor en logUtils.js) */
+.chip.typed { --tc: var(--red); border-color: color-mix(in srgb, var(--tc) 45%, var(--border)); color: color-mix(in srgb, var(--tc) 55%, #fff); background: color-mix(in srgb, var(--tc) 8%, var(--panel)); }
+.chip.typed:hover { border-color: var(--tc); background: color-mix(in srgb, var(--tc) 16%, var(--panel)); }
+.chip.typed.active { border-color: var(--tc); background: var(--tc); color: #fff; text-shadow: 0 1px 2px #0007; box-shadow: 0 4px 14px color-mix(in srgb, var(--tc) 45%, transparent); }
+.lk-type {
+  --tc: #888; display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700;
+  background: color-mix(in srgb, var(--tc) 20%, transparent); border: 1px solid var(--tc); color: color-mix(in srgb, var(--tc) 55%, #fff);
+}
+
+/* Logros: medallas bronce / plata / oro / diamante y filtros */
+.ach.t1 { --mc: #d97706; --mc2: #fdba74; }
+.ach.t2 { --mc: #94a3b8; --mc2: #f1f5f9; }
+.ach.t3 { --mc: #eab308; --mc2: #fef08a; }
+.ach.t4 { --mc: #22d3ee; --mc2: #f0abfc; }
+.ach.done {
+  border-color: color-mix(in srgb, var(--mc) 60%, transparent);
+  background: radial-gradient(circle at 50% 20%, color-mix(in srgb, var(--mc) 22%, transparent), transparent 65%), #15151d;
+  box-shadow: 0 0 18px color-mix(in srgb, var(--mc) 16%, transparent);
+}
+.ach.done .ach-icon {
+  background: radial-gradient(circle at 35% 30%, var(--mc2), var(--mc) 70%); box-shadow: 0 0 0 3px #0006, 0 0 14px color-mix(in srgb, var(--mc) 45%, transparent);
+}
+.ach.done.t4 .ach-icon { background: linear-gradient(135deg, #67e8f9, #e0e7ff, #f0abfc, #67e8f9); background-size: 300% 300%; animation: lg-shine 4s linear infinite; }
+.ach.done .ach-num { color: var(--mc2); }
+.ach-filters { display: grid; gap: 8px; margin-bottom: 12px; }
+.ach-cats { display: flex; gap: 6px; flex-wrap: wrap; }
+.ach-cats button {
+  padding: 7px 12px; border-radius: 999px; border: 1px solid #eab30855; background: #eab3080f; color: #fde68a;
+  font: 600 13px inherit; cursor: pointer; white-space: nowrap; transition: background .15s;
+}
+.ach-cats button.on { background: #eab308; color: #1a1300; border-color: #eab308; }
+.ach-cats.show button { border-color: #a855f755; background: #a855f70f; color: #d8b4fe; }
+.ach-cats.show button.on { background: #a855f7; color: #fff; border-color: #a855f7; }
+.ach-medals { display: flex; gap: 8px; flex-wrap: wrap; }
+.ach-medal { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 4px; border-radius: 999px; background: #ffffff08; border: 1px solid var(--border); font-weight: 700; font-size: 13px; }
+.ach-medal i { width: 16px; height: 16px; border-radius: 50%; }
+.ach-medal.t1 i { background: radial-gradient(circle at 35% 30%, #fdba74, #d97706 70%); }
+.ach-medal.t2 i { background: radial-gradient(circle at 35% 30%, #f1f5f9, #94a3b8 70%); }
+.ach-medal.t3 i { background: radial-gradient(circle at 35% 30%, #fef08a, #eab308 70%); }
+.ach-medal.t4 i { background: linear-gradient(135deg, #67e8f9, #e0e7ff, #f0abfc); }
+@media (max-width: 760px) {
+  .ach-cats { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+  .ach-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.ach:not(.done) .ach-icon { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--mc) 45%, transparent); }

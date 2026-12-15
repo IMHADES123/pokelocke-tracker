@@ -38,18 +38,21 @@ export function PokePreview({ image, nickname, species, types = [], shiny, loadi
   );
 }
 
-export function Stepper({ icon, label, value, onChange, disabled }) {
+// step: de cuánto en cuánto; min = null deja bajar a negativos
+export function Stepper({ icon, label, value, onChange, disabled, step = 1, min = 0 }) {
   const n = Number(value) || 0;
+  const down = Math.round((n - step) * 100) / 100;
+  const up = Math.round((n + step) * 100) / 100;
   return (
     <div className={`fp-stepper ${disabled ? 'off' : ''}`}>
       <span className="fp-step-label"><span aria-hidden="true">{icon}</span> {label}</span>
       <div className="fp-step-row">
-        <button type="button" disabled={disabled || n <= 0} onClick={() => onChange(n - 1)} aria-label={`Quitar ${label}`}>−</button>
+        <button type="button" disabled={disabled || (min !== null && down < min)} onClick={() => onChange(down)} aria-label={`Quitar ${label}`}>−</button>
         <input
-          type="number" min="0" inputMode="numeric" value={value} disabled={disabled}
+          type="number" min={min ?? undefined} step={step} inputMode={min === null ? 'decimal' : 'numeric'} value={value} disabled={disabled}
           onChange={(e) => onChange(e.target.value)} aria-label={label}
         />
-        <button type="button" disabled={disabled} onClick={() => onChange(n + 1)} aria-label={`Sumar ${label}`}>+</button>
+        <button type="button" disabled={disabled} onClick={() => onChange(up)} aria-label={`Sumar ${label}`}>+</button>
       </div>
     </div>
   );
@@ -60,15 +63,17 @@ const GENDERS = [
   { key: 'F', icon: '♀', label: 'Hembra' },
   { key: 'N', icon: '⚪', label: 'Sin género' },
 ];
-export function GenderPicker({ value, onChange }) {
+// auto: agrega "Automático" (valor '') para usar el género de sus registros
+export function GenderPicker({ value, onChange, auto = false }) {
+  const list = auto ? [{ key: '', icon: '🔄', label: 'Automático' }, ...GENDERS] : GENDERS;
   return (
     <div className="fp-field">
       <span className="fp-label">Género</span>
       <div className="fp-gender" role="radiogroup" aria-label="Género">
-        {GENDERS.map((g) => (
+        {list.map((g) => (
           <button
             key={g.key} type="button" role="radio" aria-checked={value === g.key}
-            className={`g-${g.key} ${value === g.key ? 'on' : ''}`} onClick={() => onChange(g.key)}
+            className={`g-${g.key || 'A'} ${value === g.key ? 'on' : ''}`} onClick={() => onChange(g.key)}
           >
             <span aria-hidden="true">{g.icon}</span> {g.label}
           </button>

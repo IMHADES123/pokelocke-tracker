@@ -41,7 +41,7 @@ export default function Modal({ title, onClose, children, tone, icon }) {
       box.current?.querySelector(FIELDS)?.focus({ preventScroll: true });
     }
     const onKey = (e) => {
-      if (e.key !== 'Escape' || document.querySelector('.zoom-backdrop')) return;
+      if (e.key !== 'Escape' || document.querySelector('.zoom-backdrop, .evo-scene')) return;
       e.preventDefault();
       askClose(dirty, close);
     };
