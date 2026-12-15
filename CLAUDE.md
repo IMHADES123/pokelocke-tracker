@@ -153,7 +153,7 @@ y para eso necesita la `ACCESS_KEY` del servidor (si está definida). Un 401 en 
   DELETE /pokemon/:pid
 - `legends`: GET / · GET /sources · POST / (upsert por clave) · PUT /image {nickname, evo_line, url | data} · PUT /:id · DELETE /:id
 - `legend-images`: GET /:id (pública, imagen subida de una leyenda)
-- `series`: GET / · POST / · PUT /:id · DELETE /:id
+- `series`: GET / (cada locke con `dead`) · POST / · PUT /:id · DELETE /:id
 - `stats`: GET / (lockes, pokemon de bitácoras, champions y battles en filas compactas; el frontend agrupa)
 
 ## Hall de la Fama (/, página Mostrar)
@@ -192,6 +192,16 @@ y para eso necesita la `ACCESS_KEY` del servidor (si está definida). Un 401 en 
 - Podio top 3 (oro/plata/bronce) y "Más leyendas" como cartas coleccionables con el marco de su rango y barra hacia
   el siguiente. Al tocar una se abre arriba su panel: stats con íconos, avance de rango, frase (`extra_notes`),
   "Hazañas" (halls y bitácoras, con enlace) y botones Personalizar (morado), Editar (azul) y ⋯ → Restablecer.
+
+## Series de vidas (/series)
+
+- `pages/Series.jsx` + `pages/Series.css`. Cada serie es una tarjeta con encabezado del color del entrenador y estado
+  (💚 Tranquilo / ⚠️ En peligro < 20% / 💀 Sin vidas), anillo "vidas de posibles" (iniciales + bonus ganados) y una vida
+  por corazón (❤️ quedan, 💛 bonus, 💀 perdidas; con más de 120 se resume).
+- Reto del bonus por locke en curso, camino de lockes (🏆 / 💀 / ⏳), gráfica de vidas (−1 por muerte, +bonus al ganar)
+  y cementerio desplegable (enlaza a la bitácora o al Historial con `?log=&p=`).
+- `GET /api/series` trae en cada locke `dead` (sus Pokémon muertos). "+ Agregar locke" asigna uno de tus lockes
+  sin serie del mismo tipo (`PUT /lockes/:id` con `series_id`). Eliminar va en el menú ⋯.
 
 ## Usuarios y dispositivos
 
