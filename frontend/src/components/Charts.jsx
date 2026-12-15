@@ -104,3 +104,94 @@ export function Donut({ slices, size = 160, thickness = 22, center, sub }) {
     </div>
   );
 }
+
+// Anillo de porcentaje (0..1) con el valor al centro
+export function Ring({ value, color = 'var(--red)', size = 84, thickness = 9, label, sub }) {
+  const r = (size - thickness) / 2;
+  const c = 2 * Math.PI * r;
+  const v = value === null || value === undefined ? null : Math.max(0, Math.min(1, value));
+  return (
+    <div className="ring" style={{ width: size }}>
+      <div className="ring-svg" style={{ width: size, height: size }}>
+        <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img"
+          aria-label={`${label || ''} ${v === null ? 'sin datos' : `${Math.round(v * 100)}%`}`}>
+          <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#1e1e28" strokeWidth={thickness} />
+          {v > 0 && (
+            <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={color} strokeWidth={thickness}
+              strokeLinecap="round" strokeDasharray={`${v * c} ${c}`}
+              transform={`rotate(-90 ${size / 2} ${size / 2})`} className="ring-arc" />
+          )}
+        </svg>
+        <strong className="ring-value" style={{ fontSize: size * 0.21 }}>
+          {v === null ? '—' : `${Math.round(v * 100)}%`}
+        </strong>
+      </div>
+      {label && <span className="ring-label">{label}</span>}
+      {sub && <span className="ring-sub">{sub}</span>}
+    </div>
+  );
+}
+
+// Podio de los 3 primeros: [{key, label, image, value, sub}]
+export function Podium({ items, unit = '', empty = 'Sin datos todavía.', color = '#eab308' }) {
+  if (!items.length) return <p className="muted chart-empty">{empty}</p>;
+  const order = [items[1], items[0], items[2]]; // 2º, 1º, 3º
+  const medal = ['🥈', '🥇', '🥉'];
+  return (
+    <div className="podium">
+      {order.map((it, i) => it ? (
+        <div key={it.key ?? it.label} className={`podium-spot p${i}`} title={it.title}>
+          <div className="podium-img">
+            {it.image ? <img src={imageSrc(it.image)} alt={it.label} /> : <span className="podium-ball" />}
+          </div>
+          <strong className="podium-name">{it.label}</strong>
+          {it.sub && <span className="podium-sub">{it.sub}</span>}
+          <div className="podium-step" style={{ '--c': color }}>
+            <span className="podium-medal">{medal[i]}</span>
+            <strong>{it.display ?? it.value}</strong>
+            {unit && <small>{unit}</small>}
+          </div>
+        </div>
+      ) : <div key={`empty${i}`} className={`podium-spot p${i} none`} />)}
+    </div>
+  );
+}
+
+// Tarjetas con sprite y un número grande (cementerio, Hall…)
+export function SpriteCards({ items, empty = 'Sin datos todavía.', variant = '' }) {
+  if (!items.length) return <p className="muted chart-empty">{empty}</p>;
+  return (
+    <div className={`sprite-cards ${variant}`}>
+      {items.map((it) => (
+        <div key={it.key ?? it.label} className="sprite-card" title={it.title}>
+          <div className="sprite-card-img">
+            {it.image ? <img src={imageSrc(it.image)} alt={it.label} /> : <span className="podium-ball" />}
+            {it.badge !== undefined && <span className="sprite-badge" style={it.badgeColor ? { background: it.badgeColor } : undefined}>{it.badge}</span>}
+          </div>
+          <strong className="sprite-card-name">{it.label}</strong>
+          {it.sub && <span className="sprite-card-sub">{it.sub}</span>}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// Nube de palabras: el tamaño crece con la cantidad
+export function TagCloud({ items, colors, empty = 'Sin datos todavía.' }) {
+  if (!items.length) return <p className="muted chart-empty">{empty}</p>;
+  const max = Math.max(...items.map((i) => i.value));
+  const min = Math.min(...items.map((i) => i.value));
+  return (
+    <div className="tag-cloud">
+      {items.map((it, i) => {
+        const t = max === min ? 1 : (it.value - min) / (max - min);
+        return (
+          <span key={it.label} className="tag" title={it.title || `${it.label}: ${it.value}`}
+            style={{ fontSize: `${14 + t * 18}px`, '--c': colors[i % colors.length] }}>
+            {it.label}<small>×{it.value}</small>
+          </span>
+        );
+      })}
+    </div>
+  );
+}

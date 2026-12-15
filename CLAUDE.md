@@ -179,6 +179,7 @@ y para eso necesita la `ACCESS_KEY` del servidor (si está definida). Un 401 en 
   (en Todos compara a los dos lado a lado). Sin conexión muestra lo último guardado (caché de GET) y recarga con `useOnSync`.
 - "Probabilidad de victoria" = tasa histórica: ganados / terminados (no es predicción). Un Duallocke cuenta para los dos.
   La racha usa el orden de `created_at` (no se guarda la fecha de cierre).
+- Pestañas (General, Pokémon, Hall y Leyendas, Duallocke) para no saturar. Gráficas: donas, anillos de %, podios, tarjetas con sprite, nube de apodos y barra "versus".
 - Secciones: resumen, por tipo de locke, por juego, cementerio (con buscador de apodo), especies que más mueren,
   supervivencia por tipo y por especie, mejores actuaciones, apodos repetidos, Hall de la Fama, apariciones de
   leyendas (lockes distintos), tipos favoritos (dona) y combates de Duallocke.
