@@ -240,6 +240,15 @@ y para eso necesita la `ACCESS_KEY` del servidor (si está definida). Un 401 en 
   solo los movimientos de cada Pokémon y quién aprende un movimiento se piden a PokéAPI.
 - Solo con internet: sin conexión se oculta la sección (`online: true` en sections.js) y el botón
   "Consultar info" (`components/GuideLink.jsx`) de la bitácora y el Hall de la Fama.
+- Diseño (`pages/Guia.jsx` + `components/GuiaHome.jsx`, `GuiaCompare.jsx`, `GuiaParts.jsx`; datos y utilidades en `src/guiaUi.js`):
+  - Portada: panel rojo tipo Pokédex con el buscador, recientes (`pl_guia_recientes`) y favoritos (`pl_guia_favoritos`,
+    en este dispositivo), Pokémon del día (`pokemonOfDay`, igual para todos ese día), "Tu equipo en curso" (vivos de tus
+    bitácoras en curso) y "Explorar por tipo" (18 botones de color + filtro de generación).
+  - Ficha: encabezado con el degradado de sus tipos, shiny con destellos, grito (`PokeAPI/cries`, .ogg), favorito,
+    ⚖️ Comparar, ♂/♀, anterior/siguiente por número y pestañas Info (habilidades, evoluciones con íconos, hexágono y
+    barras de stats) / Combate (debilidades ×4…×0, habilidad de Randomlocke, a quién le pegan sus tipos) /
+    Movimientos (juego, método y filtros por tipo y categoría).
+  - Comparar: `/guia?p=<a>&vs=<b>` (vs vacío = elegir el segundo): stats enfrentadas con 👑, quién le gana a quién (STAB) y resumen.
 - Notas para principiantes (STAB, físico/especial) quedan para unos minijuegos futuros.
 
 ## Convenciones
