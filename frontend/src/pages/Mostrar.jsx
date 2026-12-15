@@ -7,6 +7,7 @@ import Modal from '../components/Modal';
 import LockeTypeForm from '../components/LockeTypeForm';
 import OwnerFilter, { passes } from '../components/OwnerFilter';
 import Icon from '../components/Icon';
+import TeamStrip from '../components/TeamStrip';
 
 const STATUS = {
   ganado: { label: 'Ganado', cls: 'won' },
@@ -16,22 +17,6 @@ const STATUS = {
 // Pokémon simpático para los estados vacíos (Froakie)
 const EMPTY_IMG = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/656.png';
 const byPosition = (a, b) => (a.position ?? 99) - (b.position ?? 99) || a.id - b.id;
-
-// Fila de 6 círculos con el equipo (o lugares vacíos)
-function TeamStrip({ champions, label }) {
-  const slots = Array.from({ length: 6 }, (_, i) => champions[i]);
-  return (
-    <div className="team-strip" aria-label={label}>
-      {slots.map((c, i) => c ? (
-        <span key={c.id} className="team-slot" title={`${c.nickname} (${c.species})`}>
-          {c.image_url && <img src={c.image_url} alt={c.species} loading="lazy" />}
-        </span>
-      ) : (
-        <span key={`e${i}`} className="team-slot slot-empty" aria-hidden="true"><span className="mini-ball" /></span>
-      ))}
-    </div>
-  );
-}
 
 function LockeCard({ locke }) {
   const won = locke.status === 'ganado';
@@ -75,7 +60,7 @@ function LockeCard({ locke }) {
             {halls.map((h) => (
               <div key={h.trainer} className="team-row">
                 {dual && <span className="team-owner">{h.trainer}</span>}
-                <TeamStrip champions={h.champions} label={`Equipo de ${h.trainer}`} />
+                <TeamStrip items={h.champions} label={`Equipo de ${h.trainer}`} fill />
               </div>
             ))}
           </div>
