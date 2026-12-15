@@ -251,6 +251,17 @@ y para eso necesita la `ACCESS_KEY` del servidor (si está definida). Un 401 en 
   - Comparar: `/guia?p=<a>&vs=<b>` (vs vacío = elegir el segundo): stats enfrentadas con 👑, quién le gana a quién (STAB) y resumen.
 - Notas para principiantes (STAB, físico/especial) quedan para unos minijuegos futuros.
 
+## Tabla de tipos (/tipos)
+
+- Pestañas 🛡️ Mi Pokémon / 👥 Mi equipo / ⚔️ Mi ataque (`pages/TablaTipos.jsx`). Botones de tipo con ícono y color
+  (`TYPE_ICON` de `guiaUi.js`), encabezado con el degradado de los tipos y resultados en tarjetas ×4…×0.
+- Mi Pokémon: uno o dos tipos, buscar un Pokémon (índice de la Guía) o tocar uno de tu equipo en curso (`useMyTeam.js`,
+  también lo usa la Guía); habilidad que cambia debilidades (`ABILITY_DEFENSE`).
+- Mi equipo: tus 6 vivos con más puntaje (se pueden quitar/agregar): cuántos son débiles / resisten cada tipo,
+  "Cuidado con" (débiles la mitad o más) y "Nadie lo resiste".
+- Mi ataque: hasta 4 tipos de movimiento; cada tipo rival cuenta con el mejor (×2 / ×1 / ×½ / ×0) y "pegas ×2 a N de 18".
+- Tabla completa con leyenda, fila y columna resaltadas al pasar o tocar, y columna de tipos fija.
+
 ## Convenciones
 
 - Controladores `async` sin try/catch salvo para dar un mensaje específico (p. ej. `23505` duplicado → 409);
