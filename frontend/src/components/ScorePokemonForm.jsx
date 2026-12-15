@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import usePokeInfo from '../usePokeInfo';
 import FormSelect from './FormSelect';
+import { FormSection, PokePreview, Stepper, GenderPicker, ShinySwitch, TypePicker } from './FormParts';
 
 // frozen: Pokémon muerto o del Historial: se edita la ficha, pero no lo que da puntos
 export default function ScorePokemonForm({ initial, pokemonTypes, onSave, onCancel, onDelete, frozen }) {
@@ -23,13 +24,16 @@ export default function ScorePokemonForm({ initial, pokemonTypes, onSave, onCanc
   const [msg, setMsg] = useState('');
   const [loading, setLoading] = useState(false);
   const { forms, form, setForm, load } = usePokeInfo(initial);
+  const lastSpecies = useRef((initial?.species || '').trim().toLowerCase());
 
   const set = (k) => (e) => setF((p) => ({ ...p, [k]: e.target.value }));
   const typeId = (name) =>
     pokemonTypes.find((t) => t.name.toLowerCase() === name)?.id || '';
 
-  const autofill = async () => {
-    if (!f.species.trim()) return setMsg('Escribe primero el nombre del Pokémon.');
+  // quiet = la carga automática mientras escribes: si no encuentra la especie no dice nada
+  const autofill = async (quiet = false) => {
+    if (!f.species.trim()) return quiet ? null : setMsg('Escribe primero el nombre del Pokémon.');
+    lastSpecies.current = f.species.trim().toLowerCase();
     setLoading(true);
     setMsg('');
     try {
@@ -44,6 +48,7 @@ export default function ScorePokemonForm({ initial, pokemonTypes, onSave, onCanc
       setFilled(infoKey({ ...f, species: info.species || f.species }));
       setMsg('✔ Imagen y tipos cargados.');
     } catch (e) {
+      if (quiet) return setMsg('');
       setMsg(e instanceof TypeError
         ? '📴 Sin internet: guarda así y la imagen y los tipos se completan solos al volver la conexión.'
         : `⚠ ${e.message}`);
@@ -73,6 +78,18 @@ export default function ScorePokemonForm({ initial, pokemonTypes, onSave, onCanc
     }
   };
 
+  // Vista previa en vivo: al dejar de escribir la especie carga imagen y tipos solo
+  useEffect(() => {
+    const sp = f.species.trim().toLowerCase();
+    if (sp.length < 3 || sp === lastSpecies.current || !navigator.onLine) return;
+    const t = setTimeout(() => autofill(true), 700);
+    return () => clearTimeout(t);
+  }, [f.species]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const typeOf = (id) => pokemonTypes.find((t) => String(t.id) === String(id));
+  const shownTypes = [typeOf(f.type1_id), typeOf(f.type2_id)].filter(Boolean);
+  const setNum = (k) => (v) => setF((p) => ({ ...p, [k]: v }));
+
   const submit = (e) => {
     e.preventDefault();
     onSave({
@@ -88,71 +105,53 @@ export default function ScorePokemonForm({ initial, pokemonTypes, onSave, onCanc
 
   return (
     <form className="form" onSubmit={submit}>
-      <div className="form-row">
-        <label>Nombre (apodo)
-          <input value={f.nickname} onChange={set('nickname')} required placeholder="Fern" />
-        </label>
-        <label>Pokémon (en inglés)
-          <input value={f.species} onChange={set('species')} required placeholder="Venusaur" />
-        </label>
-      </div>
+      <PokePreview
+        image={f.image_url} nickname={f.nickname} species={f.species}
+        types={shownTypes} shiny={f.shiny} loading={loading}
+      />
 
-      <button type="button" className="btn-ghost" onClick={autofill} disabled={loading}>
-        {loading ? 'Buscando...' : '✨ Autocompletar imagen y tipos'}
-      </button>
-      {msg && <p className="form-msg">{msg}</p>}
-
-      <div className="form-row">
+      <FormSection icon="🐾" title="Pokémon" tone="green">
+        <div className="form-row">
+          <label>Nombre (apodo)
+            <input value={f.nickname} onChange={set('nickname')} required placeholder="Fern" />
+          </label>
+          <label>Pokémon (en inglés)
+            <input value={f.species} onChange={set('species')} required placeholder="Venusaur" />
+          </label>
+        </div>
+        <button type="button" className="btn-ghost fp-autofill" onClick={() => autofill()} disabled={loading}>
+          {loading ? 'Buscando...' : '✨ Autocompletar imagen y tipos'}
+        </button>
+        {msg && <p className="form-msg">{msg}</p>}
         <FormSelect forms={forms} form={form} onChange={(v) => refresh(f, v)} />
-        <label>Género
-          <select value={f.gender} onChange={(e) => refresh({ ...f, gender: e.target.value })}>
-            <option value="M">♂ Macho</option>
-            <option value="F">♀ Hembra</option>
-            <option value="N">Sin género</option>
-          </select>
-        </label>
-        <label>Tipo 1
-          <select value={f.type1_id} onChange={set('type1_id')}>
-            <option value="">— Ninguno —</option>
-            {pokemonTypes.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-          </select>
-        </label>
-        <label>Tipo 2
-          <select value={f.type2_id} onChange={set('type2_id')}>
-            <option value="">— Ninguno —</option>
-            {pokemonTypes.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-          </select>
-        </label>
-      </div>
+      </FormSection>
 
-      <label className="check">
-        <input type="checkbox" checked={f.shiny} disabled={frozen} onChange={(e) => refresh({ ...f, shiny: e.target.checked })} />
-        ✨ Es shiny
-      </label>
+      <FormSection icon="🎨" title="Apariencia" tone="blue">
+        <GenderPicker value={f.gender} onChange={(g) => refresh({ ...f, gender: g })} />
+        <ShinySwitch checked={f.shiny} disabled={frozen} onChange={(v) => refresh({ ...f, shiny: v })} />
+        <TypePicker
+          types={pokemonTypes} type1={f.type1_id} type2={f.type2_id}
+          onChange={(a, b) => setF((p) => ({ ...p, type1_id: a, type2_id: b }))}
+        />
+        <details className="fp-more">
+          <summary>🔗 URL de la imagen</summary>
+          <input value={f.image_url} onChange={set('image_url')} placeholder="https://..." aria-label="URL de la imagen" />
+        </details>
+      </FormSection>
 
-      <label>URL de la imagen
-        <input value={f.image_url} onChange={set('image_url')} placeholder="https://..." />
-      </label>
-      {f.image_url && <img className="form-preview" src={f.image_url} alt="Vista previa" />}
-
-      <div className="form-row">
-        <label>Kills
-          <input type="number" min="0" value={f.kills} onChange={set('kills')} disabled={frozen} />
-        </label>
-        <label>Asistencias
-          <input type="number" min="0" value={f.assists} onChange={set('assists')} disabled={frozen} />
-        </label>
-        <label>MVP
-          <input type="number" min="0" value={f.mvps} onChange={set('mvps')} disabled={frozen} />
-        </label>
-      </div>
-
-      {frozen && (
-        <p className="form-msg">
-          {initial?.is_dead ? 'Está muerto' : 'Es del Historial'}: puedes cambiar nombre, especie,
-          género, imagen y tipos, pero no gana puntos (kills, asistencias, MVP y shiny se quedan igual).
-        </p>
-      )}
+      <FormSection icon="📊" title="Puntos" tone="gold">
+        <div className="fp-steppers">
+          <Stepper icon="⚔️" label="Kills" value={f.kills} onChange={setNum('kills')} disabled={frozen} />
+          <Stepper icon="🤝" label="Asistencias" value={f.assists} onChange={setNum('assists')} disabled={frozen} />
+          <Stepper icon="⭐" label="MVP" value={f.mvps} onChange={setNum('mvps')} disabled={frozen} />
+        </div>
+        {frozen && (
+          <p className="form-msg">
+            {initial?.is_dead ? 'Está muerto' : 'Es del Historial'}: puedes cambiar nombre, especie,
+            género, imagen y tipos, pero no gana puntos (kills, asistencias, MVP y shiny se quedan igual).
+          </p>
+        )}
+      </FormSection>
 
       <div className="form-actions">
         {onDelete && (

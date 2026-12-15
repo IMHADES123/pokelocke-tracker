@@ -15,7 +15,7 @@ import OwnerFilter, { passes } from '../components/OwnerFilter';
 import { isMine } from '../session';
 import useFocusPokemon from '../useFocusPokemon';
 import useOnSync from '../useOnSync';
-import { teamOf, mvpOf, byScore } from '../logUtils';
+import { teamOf, mvpOf, byScore, lockeTypeColor as typeColor, norm } from '../logUtils';
 import './Historial.css';
 
 const noop = () => { };
@@ -30,9 +30,6 @@ const SORTS = [
   { key: 'dead', label: 'Más muertes' },
   { key: 'alive', label: 'Más vivos' },
 ];
-const TYPE_COLORS = ['#3b82f6', '#a855f7', '#f97316', '#14b8a6', '#ec4899', '#eab308', '#22c55e', '#ef4444'];
-const typeColor = (name = '') => TYPE_COLORS[[...name].reduce((h, c) => h + c.charCodeAt(0), 0) % TYPE_COLORS.length];
-const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const fmtDate = (d) => (d ? new Date(d).toLocaleDateString('es-MX', { month: 'short', year: 'numeric' }) : '');
 const alive = (l) => l.total - l.dead;
 const partnerOf = (l) => (norm(l.trainer) === norm(l.locke_trainer) ? l.trainer2 : l.locke_trainer);
