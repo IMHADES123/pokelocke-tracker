@@ -13,6 +13,7 @@ export default function TeamStrip({ items, label, fill = false, max = 6 }) {
           title={`${c.nickname} (${c.species})${c.is_dead ? ' · murió' : ''}`}
         >
           {c.image_url && <img src={c.image_url} alt={c.species} loading="lazy" />}
+          {c.is_dead && <span className="slot-skull" aria-hidden="true">💀</span>}
         </span>
       ))}
       {Array.from({ length: empties }, (_, i) => (

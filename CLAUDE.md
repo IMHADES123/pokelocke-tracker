@@ -179,6 +179,8 @@ y para eso necesita la `ACCESS_KEY` del servidor (si está definida). Un 401 en 
 - Bitácora abierta: resumen (vivos, muertos, combates), podio top 3 plegable y plegado por defecto (`.lp-*`), equipo, "Cementerio" desplegable y
   combates al final. En celular "+ Pokémon" es un botón flotante.
 - `ScoreCard`: botones de un toque +Kill / +Asist. / +MVP justo debajo del nombre; "Ajustar" muestra los contadores con − y cantidad.
+  Acciones de color (`.act-btn`): Ajustar verde agua, Editar ficha azul, Evolución morado, 💀 Murió rojo, 💚 Revivir verde.
+  Los muertos llevan calaverita 💀 (junto al nombre, sobre el sprite y en `TeamStrip`) además del gris.
 
 ## Leyendas (/leyendas)
 

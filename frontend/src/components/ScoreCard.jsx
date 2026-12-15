@@ -76,12 +76,14 @@ export default function ScoreCard({ p, onStat, onEdit, onDead, onEvolve, readOnl
       <div className="score-head">
         <div className="score-sprite">
           {p.image_url && <ZoomImage src={p.image_url} alt={p.species} caption={`${p.nickname} (${p.species})`} loading="lazy" />}
+          {p.is_dead && <span className="dead-skull" title="Murió" aria-label="Murió">💀</span>}
         </div>
         <div className="score-info">
           <h3>
             {p.nickname}{' '}
             {gender && <span style={{ color: gender.color }}>{gender.symbol}</span>}
             {p.shiny && <span className="shiny-mini" title="Shiny"> ✦</span>}
+            {p.is_dead && <span title="Murió"> 💀</span>}
           </h3>
           <p className="muted">{p.species} <GuideLink species={p.species} /></p>
           <div className="badges">
@@ -124,16 +126,16 @@ export default function ScoreCard({ p, onStat, onEdit, onDead, onEvolve, readOnl
       {!readOnly && (
         <div className="score-actions">
           {canPlay && (
-            <button className={`btn-ghost ${adjust ? 'on' : ''}`} aria-expanded={adjust} onClick={() => setAdjust(!adjust)}>
-              Ajustar
+            <button className={`act-btn adjust ${adjust ? 'on' : ''}`} aria-expanded={adjust} onClick={() => setAdjust(!adjust)}>
+              🎚️ Ajustar
             </button>
           )}
-          <button className="btn-ghost" onClick={() => onEdit(p)}>Editar ficha</button>
-          <button className="btn-ghost" onClick={() => onEvolve(p)}>Evolución</button>
+          <button className="act-btn edit" onClick={() => onEdit(p)}>✏️ Editar ficha</button>
+          <button className="act-btn evolve" onClick={() => onEvolve(p)}>🧬 Evolución</button>
           {closed ? null : p.is_dead ? (
-            <button className="btn-revive" onClick={() => onDead(p, false)}>Revivir</button>
+            <button className="act-btn revive" onClick={() => onDead(p, false)}>💚 Revivir</button>
           ) : (
-            <button className="btn-danger" onClick={() => onDead(p, true)}>Murió</button>
+            <button className="act-btn dead" onClick={() => onDead(p, true)}>💀 Murió</button>
           )}
         </div>
       )}
