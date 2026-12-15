@@ -217,10 +217,16 @@ y para eso necesita la `ACCESS_KEY` del servidor (si está definida). Un 401 en 
   (en Todos compara a los dos lado a lado). Sin conexión muestra lo último guardado (caché de GET) y recarga con `useOnSync`.
 - "Probabilidad de victoria" = tasa histórica: ganados / terminados (no es predicción). Un Duallocke cuenta para los dos.
   La racha usa el orden de `created_at` (no se guarda la fecha de cierre).
-- Pestañas (General, Pokémon, Hall y Leyendas, Duallocke) para no saturar. Gráficas: donas, anillos de %, podios, tarjetas con sprite, nube de apodos y barra "versus".
+- Pestañas (General, Pokémon, Hall y Leyendas, Duallocke, Logros) para no saturar. Gráficas: donas, anillos de %, podios, tarjetas con sprite, nube de apodos y barra "versus".
 - Secciones: resumen, por tipo de locke, por juego, cementerio (con buscador de apodo), especies que más mueren,
   supervivencia por tipo y por especie, mejores actuaciones, apodos repetidos, Hall de la Fama, apariciones de
   leyendas (lockes distintos), tipos favoritos (dona) y combates de Duallocke.
+- Por entrenador (`trainerProfile` en stats.js): tarjeta con kills/MVP/shinys/campeones/muertes y su mejor Pokémon;
+  en "Todos", tablero "Hades vs Kore" (`VERSUS`, 👑 a quien va ganando) y secciones en columnas con franja de su color (`PerTrainer`).
+- Nuevas: línea de tiempo por mes, locke más limpio/trágico, vidas que sobraron (vidas propias, sin series), asesino serial,
+  ¿cuándo mueren? (`died_at` − inicio del locke), shinys, naturalezas y habilidades del Hall, racha y remontadas de Duallocke
+  (`isComeback`) y Logros (`ACHIEVEMENTS`, con progreso). Tocar un Pokémon abre su ficha (`PokeDetail`). Números con `CountUp`.
+- `GET /api/stats` manda además `difficulty`, `died_at`, `created_at` de bitácora y `ability`/`nature` de campeones.
 - Colores: estados ganado/perdido/en curso (verde/rojo/amarillo), tipos con su color de `pokemon_types`,
   entrenadores con el color de su perfil.
 

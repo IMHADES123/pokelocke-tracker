@@ -1,12 +1,43 @@
 // Gráficas ligeras hechas con CSS y SVG (sin librerías, funcionan sin conexión)
+import { useEffect, useState } from 'react';
 import { imageSrc } from '../api';
+
+// Props para que un elemento con onClick se pueda tocar (y usar con teclado)
+const tap = (it) => (it.onClick ? {
+  role: 'button', tabIndex: 0, onClick: it.onClick,
+  onKeyDown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); it.onClick(); } },
+} : {});
+
+// Número que sube desde 0 al aparecer (respeta "reducir movimiento")
+export function CountUp({ value, decimals = 0, duration = 700 }) {
+  const target = Number(value) || 0;
+  const reduce = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const [shown, setShown] = useState(reduce ? target : 0);
+  useEffect(() => {
+    if (reduce) return undefined;
+    let raf;
+    const start = performance.now();
+    const step = (now) => {
+      const t = Math.min(1, (now - start) / duration);
+      setShown(target * (1 - (1 - t) ** 3));
+      if (t < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [target, duration, reduce]);
+  return <>{(reduce ? target : shown).toFixed(decimals)}</>;
+}
+
+// Si el valor es un número lo anima; si es texto ("—", "45%") lo deja igual
+const animated = (v) => (typeof v === 'number' && Number.isFinite(v)
+  ? <CountUp value={v} decimals={Number.isInteger(v) ? 0 : 1} /> : v);
 
 // Número grande con su etiqueta
 export function Tile({ label, value, sub, accent }) {
   return (
     <div className="stat-tile">
       <span className="stat-tile-label">{label}</span>
-      <strong className="stat-tile-value" style={accent ? { color: accent } : undefined}>{value}</strong>
+      <strong className="stat-tile-value" style={accent ? { color: accent } : undefined}>{animated(value)}</strong>
       {sub && <span className="stat-tile-sub">{sub}</span>}
     </div>
   );
@@ -50,7 +81,7 @@ export function BarList({ items, max, empty = 'Sin datos todavía.' }) {
   return (
     <ol className="bar-list">
       {items.map((i) => (
-        <li key={i.key ?? i.label} className="bar-row" title={i.title || `${i.label}: ${i.display ?? i.value}`}>
+        <li key={i.key ?? i.label} className={`bar-row${i.onClick ? ' clickable' : ''}`} title={i.title || `${i.label}: ${i.display ?? i.value}`} {...tap(i)}>
           {i.image !== undefined && (
             <span className="bar-img">{i.image && <img src={imageSrc(i.image)} alt="" />}</span>
           )}
@@ -140,7 +171,7 @@ export function Podium({ items, unit = '', empty = 'Sin datos todavía.', color 
   return (
     <div className="podium">
       {order.map((it, i) => it ? (
-        <div key={it.key ?? it.label} className={`podium-spot p${i}`} title={it.title}>
+        <div key={it.key ?? it.label} className={`podium-spot p${i}${it.onClick ? ' clickable' : ''}`} title={it.title} {...tap(it)}>
           <div className="podium-img">
             {it.image ? <img src={imageSrc(it.image)} alt={it.label} /> : <span className="podium-ball" />}
           </div>
@@ -163,7 +194,7 @@ export function SpriteCards({ items, empty = 'Sin datos todavía.', variant = ''
   return (
     <div className={`sprite-cards ${variant}`}>
       {items.map((it) => (
-        <div key={it.key ?? it.label} className="sprite-card" title={it.title}>
+        <div key={it.key ?? it.label} className={`sprite-card${it.onClick ? ' clickable' : ''}`} title={it.title} {...tap(it)}>
           <div className="sprite-card-img">
             {it.image ? <img src={imageSrc(it.image)} alt={it.label} /> : <span className="podium-ball" />}
             {it.badge !== undefined && <span className="sprite-badge" style={it.badgeColor ? { background: it.badgeColor } : undefined}>{it.badge}</span>}
