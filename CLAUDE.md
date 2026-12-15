@@ -167,6 +167,18 @@ y para eso necesita la `ACCESS_KEY` del servidor (si está definida). Un 401 en 
   tipos rellenos (`TypeBadge solid`) y animación escalonada al abrir. Respeta `prefers-reduced-motion`.
 - Títulos con la fuente Fredoka (Google Fonts, cae a Inter sin conexión).
 
+## Bitácoras (/bitacoras)
+
+- Cupo de bitácoras en curso como 5 mini Pokébolas por entrenador (`BallMeter`).
+- Cada bitácora en curso se trae completa al cargar (también la deja lista sin conexión) para mostrar su equipo
+  en la tarjeta (`TeamStrip`: vivos por puntaje, muertos en gris, "+N"), vivos/muertos y MVP.
+- Un Duallocke es **una sola tarjeta**: entrenador del locke a la izquierda, `trainer2` a la derecha y en medio el
+  marcador de combates (de `GET /lockes/:id/battles`). Cada lado abre su bitácora debajo.
+- Acciones Se ganó / Se perdió / Eliminar en el menú ⋯ (`ActionMenu`); un solo botón "Abrir bitácora".
+- Bitácora abierta: resumen (vivos, muertos, combates), podio top 3 (`.lp-*`), equipo, "Cementerio" desplegable y
+  combates al final. En celular "+ Pokémon" es un botón flotante.
+- `ScoreCard`: botones de un toque +Kill / +Asist. / +MVP; "Ajustar" muestra los contadores con − y cantidad.
+
 ## Usuarios y dispositivos
 
 - Kore usa más el celular y Miguel la computadora: toda pantalla debe verse bien en ambos.
