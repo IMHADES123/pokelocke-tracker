@@ -32,14 +32,20 @@ const mvpOf = (pokemon = []) => {
 // Combates ganados por cada entrenador de un Duallocke
 const winsOf = (battles = [], name) => battles.filter((b) => low(b.winner) === low(name)).length;
 
-// Podio con los 3 vivos de más puntaje
+// Podio con los 3 vivos de más puntaje: plegado por defecto para que el equipo quede arriba
 function Podium({ pokemon }) {
   const top = pokemon.filter((p) => !p.is_dead && p.score > 0).sort(byScore).slice(0, 3);
   if (top.length === 0) return null;
   const places = ['first', 'second', 'third'];
   return (
-    <section className="lp" aria-label="Top 3 del locke">
-      <h3>Top 3 del locke</h3>
+    <details className="lp">
+      <summary>
+        <span className="lp-mini" aria-hidden="true">
+          {top.map((p) => p.image_url && <img key={p.id} src={p.image_url} alt="" />)}
+        </span>
+        <span className="lp-title">Top 3 del locke</span>
+        <span className="muted lp-leader">1º {top[0].nickname} · {Number(top[0].score)} pts</span>
+      </summary>
       <div className="lp-row">
         {top.map((p, i) => (
           <div key={p.id} className={`lp-place ${places[i]}`}>
@@ -50,7 +56,7 @@ function Podium({ pokemon }) {
           </div>
         ))}
       </div>
-    </section>
+    </details>
   );
 }
 

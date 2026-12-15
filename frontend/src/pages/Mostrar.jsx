@@ -20,7 +20,9 @@ const byPosition = (a, b) => (a.position ?? 99) - (b.position ?? 99) || a.id - b
 
 function LockeCard({ locke }) {
   const won = locke.status === 'ganado';
-  const [open, setOpen] = useState(won);
+  const lost = locke.status === 'perdido';
+  // Todo aparece plegado; un locke perdido no tiene campeones que mostrar
+  const [open, setOpen] = useState(false);
   const [spin, setSpin] = useState(0);
   const status = STATUS[locke.status] || STATUS.en_curso;
   // En un Duallocke cada entrenador tiene su propio Hall de la Fama
@@ -40,7 +42,8 @@ function LockeCard({ locke }) {
           <div className="hall-card-title">
             <h2>{locke.name}</h2>
             <span className={`hall-status ${status.cls}`}>
-              {won ? <Icon name="trophy" size={13} strokeWidth={2.5} /> : <span className="dot" />}
+              {won ? <Icon name="trophy" size={13} strokeWidth={2.5} />
+                : lost ? <span aria-hidden="true">💀</span> : <span className="dot" />}
               {status.label}
             </span>
           </div>
@@ -56,22 +59,35 @@ function LockeCard({ locke }) {
         </div>
 
         <div className="hall-card-side">
-          <div className="team-strips">
-            {halls.map((h) => (
-              <div key={h.trainer} className="team-row">
-                {dual && <span className="team-owner">{h.trainer}</span>}
-                <TeamStrip items={h.champions} label={`Equipo de ${h.trainer}`} fill />
+          {lost ? (
+            <div className="lost-strip" aria-label="Locke perdido, sin campeones">
+              <div className="team-strip">
+                {Array.from({ length: 6 }, (_, i) => (
+                  <span key={i} className="team-slot skull" aria-hidden="true">💀</span>
+                ))}
               </div>
-            ))}
-          </div>
-          <button type="button" className={`ball-btn ${won ? '' : 'light'}`} aria-expanded={open} onClick={toggle}>
-            <span key={spin} className={`btn-ball ${spin ? 'spin' : ''}`} aria-hidden="true" />
-            {open ? 'Ocultar campeones' : 'Ver campeones'}
-          </button>
+              <span className="lost-caption">Sin campeones</span>
+            </div>
+          ) : (
+            <>
+              <div className="team-strips">
+                {halls.map((h) => (
+                  <div key={h.trainer} className="team-row">
+                    {dual && <span className="team-owner">{h.trainer}</span>}
+                    <TeamStrip items={h.champions} label={`Equipo de ${h.trainer}`} fill />
+                  </div>
+                ))}
+              </div>
+              <button type="button" className={`ball-btn ${won ? '' : 'light'}`} aria-expanded={open} onClick={toggle}>
+                <span key={spin} className={`btn-ball ${spin ? 'spin' : ''}`} aria-hidden="true" />
+                {open ? 'Ocultar campeones' : 'Ver campeones'}
+              </button>
+            </>
+          )}
         </div>
       </div>
 
-      {open && (
+      {open && !lost && (
         <div className="hall-card-body">
           {halls.map(({ trainer, champions }) => (
             <div key={trainer} className="hall-team">
