@@ -74,7 +74,7 @@ y para eso necesita la `ACCESS_KEY` del servidor (si está definida). Un 401 en 
 - `champions` (Hall de la Fama, máx. 6 por entrenador y locke, validado en backend): `trainer`, `position`, datos del Pokémon,
   habilidad, naturaleza, resumen, shiny, `evo_line`. Cascade al borrar el locke.
   Al añadir uno en Administrar se elige de tu bitácora de ese locke (vivos y muertos, con buscador;
-  `components/BitacoraPicker.jsx`): copia apodo, especie, género, imagen, tipos y shiny, y busca la habilidad.
+  `components/BitacoraPicker.jsx`, cada fila con el degradado de sus tipos y etiqueta 💚 Vivo / 💀 / Hall): copia apodo, especie, género, imagen, tipos y shiny, y busca la habilidad.
 - `score_logs` (bitácora de un locke, con su `trainer`; único por `(locke_id, lower(trainer))`) → `score_pokemon`: kills, assists, mvps, is_dead, died_at, shiny, evo_line.
 - Claves únicas (`unique_keys_v7.sql`): `legends (lower(trainer), evo_line, lower(nickname))` y
   `score_pokemon (log_id, evo_line, lower(nickname))`.
@@ -178,6 +178,10 @@ y para eso necesita la `ACCESS_KEY` del servidor (si está definida). Un 401 en 
   En celular "+ Nuevo locke" es botón flotante.
 
 ## Ventanas y formularios
+
+- **Editar locke** (`LockeForm.jsx`) y **Editar serie** (SeriesForm en `Series.jsx`): vista previa arriba y `FormSection`
+  de color; tipo de locke en chips con su `lockeTypeColor` (`.lk-types`), entrenador(es) en pastillas, estado y dificultad
+  en botones (`.lk-status`, `.lk-diff`), vidas con atajos ❤️ y `Stepper`. Estilos en `Modal.css` (`.lk-*`, `.sr-form-*`).
 
 - `components/Modal.jsx` + `Modal.css`: encabezado con color e ícono según el título (o `tone` / `icon`), entrada con
   rebote, hoja desde abajo en celular, Esc / ✕ / tocar afuera cierran y, si hubo cambios, preguntan antes. Guardar y
@@ -293,7 +297,8 @@ y para eso necesita la `ACCESS_KEY` del servidor (si está definida). Un 401 en 
 - Diseño (`pages/Guia.jsx` + `components/GuiaHome.jsx`, `GuiaCompare.jsx`, `GuiaParts.jsx`; datos y utilidades en `src/guiaUi.js`):
   - Portada: panel rojo tipo Pokédex con el buscador, recientes (`pl_guia_recientes`) y favoritos (`pl_guia_favoritos`,
     en este dispositivo), Pokémon del día (`pokemonOfDay`, igual para todos ese día), "Tu equipo en curso" (vivos de tus
-    bitácoras en curso) y "Explorar por tipo" (18 botones de color + filtro de generación).
+    bitácoras en curso) y "Explorar por tipo" (18 botones de color + filtro de generación). Los cuadros de Pokémon,
+    el equipo y los recientes/favoritos llevan el degradado de sus tipos (`tint` en GuiaHome, `--c1`/`--c2`).
   - Ficha: encabezado con el degradado de sus tipos, shiny con destellos, grito (`PokeAPI/cries`, .ogg), favorito,
     ⚖️ Comparar, ♂/♀, anterior/siguiente por número y pestañas Info (habilidades, evoluciones con íconos, hexágono y
     barras de stats) / Combate (debilidades ×4…×0, habilidad de Randomlocke, a quién le pegan sus tipos) /

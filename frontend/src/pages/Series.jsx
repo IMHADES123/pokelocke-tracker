@@ -7,6 +7,8 @@ import Modal from '../components/Modal';
 import ActionMenu from '../components/ActionMenu';
 import OwnerFilter, { passes, useTrainers } from '../components/OwnerFilter';
 import { isMine, myName } from '../session';
+import { FormSection, Stepper } from '../components/FormParts';
+import { lockeTypeColor } from '../logUtils';
 import './Series.css';
 
 const STATUS = {
@@ -40,36 +42,57 @@ function SeriesForm({ initial, lockeTypes, onSave, onCancel }) {
     });
   };
 
+  const num = (k) => (v) => setF((p) => ({ ...p, [k]: v }));
+  const start = Number(f.start_lives) || 0;
+  const shownHearts = Math.min(start, 30);
+
   return (
     <form className="form" onSubmit={submit}>
-      <div className="form-row">
-        <label>Nombre de la serie
-          <input value={f.name} onChange={set('name')} required placeholder="Megalocke 1" />
-        </label>
-        <label>Entrenador
-          <input value={f.trainer} disabled />
-        </label>
+      <div className="sr-form-preview">
+        <strong>{f.name || 'Nueva serie'}</strong>
+        <span className="sr-form-hearts" aria-label={`${start} vidas`}>
+          {Array.from({ length: shownHearts }, (_, i) => <span key={i} style={{ animationDelay: `${i * 0.02}s` }}>❤️</span>)}
+          {start > shownHearts && <b>+{start - shownHearts}</b>}
+        </span>
+        <small>
+          Empiezas con <b>{start} ❤️</b>. Si ganas un locke con menos de <b>{Number(f.bonus_if_deaths_under) || 0} 💀</b>,
+          sumas <b>{Number(f.bonus_lives) || 0} 💛</b>.
+        </small>
       </div>
-      <label>Tipo de locke
-        <select value={f.locke_type_id} onChange={set('locke_type_id')}>
-          {types.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-        </select>
-      </label>
-      <div className="form-row">
-        <label>Vidas iniciales
-          <input type="number" min="1" value={f.start_lives} onChange={set('start_lives')} />
-        </label>
-        <label>Vidas de bonus
-          <input type="number" min="0" value={f.bonus_lives} onChange={set('bonus_lives')} />
-        </label>
-        <label>Bonus si muertes &lt;
-          <input type="number" min="0" value={f.bonus_if_deaths_under}
-            onChange={set('bonus_if_deaths_under')} />
-        </label>
-      </div>
-      <p className="form-msg">
-        Al ganar un locke de la serie con menos muertes que el límite, se suman las vidas de bonus.
-      </p>
+
+      <FormSection icon="❤️" title="La serie" tone="red">
+        <div className="form-row">
+          <label>Nombre de la serie
+            <input value={f.name} onChange={set('name')} required placeholder="Megalocke 1" />
+          </label>
+          <label>Entrenador
+            <input value={f.trainer} disabled />
+          </label>
+        </div>
+        {types.length > 0 && (
+          <div className="fp-field">
+            <span className="fp-label">Tipo de locke</span>
+            <div className="lk-types">
+              {types.map((t) => (
+                <button key={t.id} type="button" className={Number(f.locke_type_id) === t.id ? 'on' : ''}
+                  style={{ '--tc': lockeTypeColor(t.name) }} onClick={() => setF((p) => ({ ...p, locke_type_id: t.id }))}>
+                  {t.name}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+      </FormSection>
+
+      <FormSection icon="💖" title="Vidas y bonus" tone="gold">
+        <div className="fp-steppers">
+          <Stepper icon="❤️" label="Vidas iniciales" value={f.start_lives} step={5} min={1} onChange={num('start_lives')} />
+          <Stepper icon="💛" label="Vidas de bonus" value={f.bonus_lives} onChange={num('bonus_lives')} />
+          <Stepper icon="💀" label="Bonus si muertes <" value={f.bonus_if_deaths_under} onChange={num('bonus_if_deaths_under')} />
+        </div>
+        <p className="form-msg">Al ganar un locke de la serie con menos muertes que el límite, se suman las vidas de bonus.</p>
+      </FormSection>
+
       <div className="form-actions">
         <button type="button" className="btn-ghost" onClick={onCancel}>Cancelar</button>
         <button type="submit" className="btn-primary">Guardar</button>
