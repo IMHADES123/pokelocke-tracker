@@ -23,7 +23,8 @@ frontend/  React 19 + Vite 8 + React Router 7 (ESM). Lint: oxlint. Despliegue: V
   src/session.js          Sesión: getSession, myName, isMine(...nombres), logout
   src/components/OwnerFilter.jsx  Filtro "Mío / <el otro> / Todos" + useTrainers() + passes()
   src/pokeapi.js          Autocompletar (imagen normal/shiny, tipos, habilidad) y evoluciones
-  src/sections.js         Secciones del menú
+  src/sections.js         Secciones del menú (main = pestaña en PC, mobile = barra de abajo en celular, el resto en "Más")
+  src/components/NavTabs.jsx  Pestañas con íconos (PC) y barra fija abajo (celular, ≤760 px); Icon.jsx = íconos SVG
   src/pages/*.jsx         Login, Mostrar, Administrar, Bitacoras, Historial, Leyendas, Series, TablaTipos, Guia, Estadisticas
   src/stats.js            Cálculos de Estadísticas (resumen, por tipo/juego, cementerio, supervivencia, combates)
   src/components/Charts.jsx  Gráficas sin librerías (CSS/SVG): Tile, StackedBar, BarList, Donut, Legend
@@ -154,6 +155,17 @@ y para eso necesita la `ACCESS_KEY` del servidor (si está definida). Un 401 en 
 - `legend-images`: GET /:id (pública, imagen subida de una leyenda)
 - `series`: GET / · POST / · PUT /:id · DELETE /:id
 - `stats`: GET / (lockes, pokemon de bitácoras, champions y battles en filas compactas; el frontend agrupa)
+
+## Hall de la Fama (/, página Mostrar)
+
+- Encabezado "Salón de la Fama" con conteo (ganados, en curso, perdidos, campeones) del tipo y filtro elegidos.
+- Filtro Mío / Kore / Todos en pastillas con avatar e indicador que se desliza (`OwnerFilter`, igual en todas las páginas)
+  y tipos de locke como chips (+ "Nuevo tipo"). Ganados primero, luego en curso, luego perdidos.
+- Cada locke es una tarjeta: ganado con borde dorado (abierta por defecto), en curso neutra, perdido atenuado.
+  Muestra los 6 sprites del equipo (lugares vacíos con mini Pokébola) y botón Pokébola "Ver campeones".
+- `ChampionCard`: medalla #1 oro / #2 plata / #3 bronce, brillo con el color de su tipo (dorado si es shiny),
+  tipos rellenos (`TypeBadge solid`) y animación escalonada al abrir. Respeta `prefers-reduced-motion`.
+- Títulos con la fuente Fredoka (Google Fonts, cae a Inter sin conexión).
 
 ## Usuarios y dispositivos
 
