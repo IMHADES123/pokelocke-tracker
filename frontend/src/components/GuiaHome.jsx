@@ -1,9 +1,8 @@
 // Portada de la Guía: Pokédex con buscador, Pokémon del día, explorar por tipo y tu equipo en curso.
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { TYPES, textOn } from '../data/typeChart';
 import { artwork, sprite, findExact } from '../guia';
-import { getScoreLogs, getScoreLog } from '../api';
-import { isMine } from '../session';
+import useMyTeam from '../useMyTeam';
 import { SearchBox, Pill } from './GuiaParts';
 import { TYPE_ICON, KIND_LABEL, typeBg, pokemonOfDay } from '../guiaUi';
 
@@ -151,30 +150,10 @@ function TypeExplorer({ g, onOpen }) {
 
 // Tus Pokémon vivos de las bitácoras en curso
 function MyTeam({ g, onOpen }) {
-  const [logs, setLogs] = useState([]);
-  const [sel, setSel] = useState(null);
-  const [team, setTeam] = useState({});
-
-  useEffect(() => {
-    getScoreLogs()
-      .then((all) => {
-        const mine = all.filter((l) => l.locke_status === 'en_curso' && isMine(l.trainer));
-        setLogs(mine);
-        if (mine.length) setSel(mine[0].id);
-      })
-      .catch(() => {});
-  }, []);
-
-  useEffect(() => {
-    if (!sel || team[sel]) return;
-    getScoreLog(sel).then((log) => setTeam((t) => ({ ...t, [sel]: log.pokemon || [] }))).catch(() => {});
-  }, [sel, team]);
+  const { logs, sel, setSel, alive: all } = useMyTeam();
 
   if (!logs.length) return null;
-  const alive = (team[sel] || [])
-    .filter((p) => !p.is_dead)
-    .sort((a, b) => b.score - a.score)
-    .slice(0, 6);
+  const alive = (all || []).slice(0, 6);
 
   return (
     <section className="gx-team">
@@ -190,8 +169,8 @@ function MyTeam({ g, onOpen }) {
           <span className="muted">De tu bitácora · {logs[0].locke_name}</span>
         )}
       </div>
-      {!team[sel] && <p className="muted">Cargando…</p>}
-      {team[sel] && alive.length === 0 && <p className="muted">Aún no hay Pokémon vivos en esta bitácora.</p>}
+      {!all && <p className="muted">Cargando…</p>}
+      {all && alive.length === 0 && <p className="muted">Aún no hay Pokémon vivos en esta bitácora.</p>}
       <div className="gx-team-list">
         {alive.map((p) => {
           const x = findExact(g, 'p', p.species);
