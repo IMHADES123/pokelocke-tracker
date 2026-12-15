@@ -1,5 +1,6 @@
 import LockeTypeSelect from './LockeTypeSelect';
-import SectionSelect from './SectionSelect';
+import NavTabs from './NavTabs';
+import Icon from './Icon';
 import { getSession, logout } from '../session';
 
 export default function Navbar({ lockeTypes = [], activeTypeId, onSelect, onAddType }) {
@@ -8,8 +9,10 @@ export default function Navbar({ lockeTypes = [], activeTypeId, onSelect, onAddT
     <header className="navbar">
       <div className="brand">
         <span className="pokeball" />
-        <span className="brand-name">PokéLocke Tracker</span>
+        <span className="brand-name">PokéLocke<span className="brand-extra"> Tracker</span></span>
       </div>
+
+      <NavTabs />
 
       <div className="nav-actions">
         {onSelect && (
@@ -19,7 +22,6 @@ export default function Navbar({ lockeTypes = [], activeTypeId, onSelect, onAddT
             onSelect={onSelect}
           />
         )}
-        <SectionSelect />
         {onAddType && (
           <button className="btn-add" onClick={onAddType}>
             + Añadir Tipo de Locke
@@ -30,8 +32,11 @@ export default function Navbar({ lockeTypes = [], activeTypeId, onSelect, onAddT
             <span className="profile-avatar" style={{ background: me.color }} title={me.name}>
               {me.name[0]?.toUpperCase()}
             </span>
-            <span>{me.name}</span>
-            <button className="btn-ghost" onClick={logout}>Salir</button>
+            <span className="user-name">{me.name}</span>
+            <button className="btn-ghost btn-logout" onClick={logout} aria-label="Salir" title="Salir">
+              <Icon name="logout" size={16} />
+              <span className="logout-text">Salir</span>
+            </button>
           </div>
         )}
       </div>
