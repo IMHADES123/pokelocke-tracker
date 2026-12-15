@@ -1,5 +1,5 @@
 /* Historial: resumen, línea de tiempo, filtros y tarjetas por resultado */
-.hx-page { max-width: 1240px; }
+.hx-page { max-width: 1240px; margin-inline: auto; }
 .hx-hero {
   position: relative; overflow: hidden; display: flex; align-items: center; gap: 16px; padding: 20px 24px; border-radius: 24px;
   margin-bottom: 16px; color: #fff;
