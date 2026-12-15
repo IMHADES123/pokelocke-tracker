@@ -1,115 +1,184 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import * as api from '../api';
 import Navbar from '../components/Navbar';
 import Modal from '../components/Modal';
 import LegendForm from '../components/LegendForm';
 import LegendImageForm from '../components/LegendImageForm';
-import OwnerFilter, { passes } from '../components/OwnerFilter';
+import OwnerFilter, { passes, useTrainers } from '../components/OwnerFilter';
+import ActionMenu from '../components/ActionMenu';
 import { isMine } from '../session';
 import useOnSync from '../useOnSync';
 import ZoomImage from '../components/ZoomImage';
+import { TIERS, tierOf, tierRange } from '../rarity';
 
 const GENDER = {
   M: { symbol: '♂', color: '#4aa3ff' },
   F: { symbol: '♀', color: '#ff5fa2' },
 };
+const SORTS = [
+  { key: 'total', label: 'Puntos', icon: '⭐' },
+  { key: 'total_score', label: 'Score', icon: '⚔️' },
+  { key: 'shiny_count', label: 'Shiny', icon: '✨' },
+];
+const MEDALS = ['gold', 'silver', 'bronze'];
 
 const cap = (s) => (s || '').charAt(0).toUpperCase() + (s || '').slice(1);
+const low = (s) => (s || '').trim().toLowerCase();
 
-function LegendCard({ l, rank, onEdit, onDelete, onCustomize }) {
-  const [detail, setDetail] = useState(false);
+// Nombre con su género y shiny
+function Name({ l, as: Tag = 'strong', className }) {
   const g = GENDER[l.gender];
-
   return (
-    <article className="card legend-card">
-      <div className="card-image score-image">
-        <span className="legend-rank">#{rank}</span>
-        {l.image_url && <ZoomImage src={api.imageSrc(l.image_url)} alt={l.nickname} loading="lazy" />}
+    <Tag className={className}>
+      {l.nickname}
+      {g && <span className="lg-gender" style={{ color: g.color }}> {g.symbol}</span>}
+      {l.shiny && <span title={`Shiny en ${l.shiny_count} locke(s)`}> ✨</span>}
+    </Tag>
+  );
+}
+
+function Art({ l, zoom }) {
+  if (!l.image_url) return <span className="lg-art-empty" aria-hidden="true" />;
+  const src = api.imageSrc(l.image_url);
+  return zoom
+    ? <ZoomImage src={src} alt={l.nickname} className="lg-art" />
+    : <img src={src} alt={l.nickname} className="lg-art" loading="lazy" />;
+}
+
+// Carta del podio (top 3)
+function PodiumCard({ l, place, selected, onSelect, trColor }) {
+  const t = tierOf(l.total);
+  return (
+    <button type="button" className={`lg-podium-item p${place}`} onClick={onSelect} aria-pressed={selected}>
+      <div className={`lg-frame tier-${t.index}${selected ? ' sel' : ''}`}>
+        <div className="lg-podium-card">
+          <span className={`lg-medal ${MEDALS[place - 1]}`}>{place}</span>
+          <span className="lg-tier-tag">{t.icon} {t.name}</span>
+          <Art l={l} />
+          <Name l={l} className="lg-podium-name" />
+          <span className="lg-sub">{l.species[0] || cap(l.evo_line)} · <span style={{ color: trColor }}>{l.trainer}</span></span>
+          <span className="lg-points">{l.total}<small> pts</small></span>
+        </div>
       </div>
-      <div className="card-body">
-        <h3>
-          {l.nickname}{' '}
-          {g && <span style={{ color: g.color }}>{g.symbol}</span>}
-          {l.shiny && (
-            <span title={`Shiny en ${l.shiny_count} locke(s)`}>
-              {' '}✨{l.shiny_count > 1 ? `×${l.shiny_count}` : ''}
-            </span>
-          )}
-        </h3>
-        <p className="muted">
-          {l.trainer} · Línea {cap(l.evo_line)}
-          {l.species.length ? ` (${l.species.join(', ')})` : ''}
+      <span className={`lg-step ${MEDALS[place - 1]}`} aria-hidden="true" />
+    </button>
+  );
+}
+
+// Carta de las demás leyendas
+function LegendTile({ l, rank, selected, onSelect, trColor }) {
+  const t = tierOf(l.total);
+  return (
+    <button type="button" className="lg-tile-btn" onClick={onSelect} aria-pressed={selected}>
+      <div className={`lg-frame tier-${t.index}${selected ? ' sel' : ''}`}>
+        <div className="lg-tile">
+          <span className="lg-rank">#{rank}</span>
+          <Art l={l} />
+          <div className="lg-tile-info">
+            <Name l={l} className="lg-tile-name" />
+            <span className="lg-sub">{l.species[0] || cap(l.evo_line)} · <span style={{ color: trColor }}>{l.trainer}</span></span>
+            <span className="lg-bar"><span style={{ width: `${t.pct}%` }} /></span>
+          </div>
+          <div className="lg-tile-pts">
+            <span className="lg-points">{l.total}<small> pts</small></span>
+            <span className="lg-tier-tag">{t.icon} {t.name}</span>
+          </div>
+        </div>
+      </div>
+    </button>
+  );
+}
+
+// Panel con las hazañas de la leyenda elegida
+function LegendPanel({ l, rank, trColor, onEdit, onDelete, onCustomize }) {
+  const t = tierOf(l.total);
+  const wins = l.halls.filter((h) => h.locke_status === 'ganado').length;
+  const mine = isMine(l.trainer);
+  return (
+    <section className={`lg-panel tier-${t.index}`} aria-label={`Hazañas de ${l.nickname}`}>
+      <div className="lg-frame lg-panel-art">
+        <div><Art l={l} zoom /></div>
+      </div>
+
+      <div className="lg-panel-main">
+        <span className="lg-tier-tag big">{t.icon} {t.name} · #{rank}</span>
+        <Name l={l} as="h2" className="lg-panel-name" />
+        <p className="lg-sub">
+          Línea de {cap(l.evo_line)}{l.species.length ? ` (${l.species.join(', ')})` : ''} · de{' '}
+          <strong style={{ color: trColor }}>{l.trainer}</strong>
           {l.auto ? ' · automática' : ''}
         </p>
 
-        <div className="score-stats">
-          <div className="score-row">
-            <span className="muted">Score acumulado ({l.total_score})</span>
-            <strong>+{l.score_points}</strong>
+        <div className="lg-stats">
+          <div className="lg-stat red" title={`Faltan ${l.next_in} de score para el siguiente punto`}>
+            <span aria-hidden="true">⚔️</span><strong>{l.total_score}</strong><small>Score · +{l.score_points}</small>
           </div>
-          <p className="muted legend-note">Faltan {l.next_in} de score para el siguiente punto</p>
-          <div className="score-row">
-            <span className="muted">Shiny ({l.shiny_count}×)</span>
-            <strong>+{l.shiny_points}</strong>
+          <div className="lg-stat gold">
+            <span aria-hidden="true">🏆</span><strong>{wins}</strong><small>Ligas · +{l.win_points}</small>
           </div>
-          <div className="score-row">
-            <span className="muted">Lockes ganados</span>
-            <strong>+{l.win_points}</strong>
+          <div className="lg-stat cyan">
+            <span aria-hidden="true">✨</span><strong>{l.shiny_count}</strong><small>Shiny · +{l.shiny_points}</small>
           </div>
-          <div className="score-row">
-            <span className="muted">Extra</span>
-            <strong>{l.extra_points > 0 ? '+' : ''}{l.extra_points}</strong>
+          <div className="lg-stat purple">
+            <span aria-hidden="true">⭐</span><strong>{l.extra_points > 0 ? '+' : ''}{l.extra_points}</strong><small>Extra</small>
           </div>
-          {l.extra_notes && <p className="muted legend-note">{l.extra_notes}</p>}
         </div>
 
-        <div className="score-total">
-          <span className="muted">PUNTOS DE LEYENDA</span>
-          <strong>{l.total}</strong>
-        </div>
-
-        <button className="accordion" onClick={() => setDetail(!detail)}>
-          DETALLE <span>{detail ? '▲' : '▼'}</span>
-        </button>
-        {detail && (
-          <div className="accordion-text">
-            <p><strong>Bitácoras ({l.runs.length})</strong></p>
-            {l.runs.length === 0 && <p className="muted">Ninguna.</p>}
-            {l.runs.map((r) => (
-              <p key={r.id} className="muted">
-                {/* Lleva a la bitácora (o al Historial si el locke ya terminó) con el Pokémon resaltado */}
-                <Link className="legend-link"
-                  to={`/${r.locke_status === 'en_curso' ? 'bitacoras' : 'historial'}?log=${r.log_id}&p=${r.id}`}>
-                  {r.log_name} · {r.species}: {r.score} pts{r.shiny ? ' ✨' : ''}
-                </Link>
-              </p>
-            ))}
-            <p style={{ marginTop: 8 }}><strong>Halls de la fama ({l.halls.length})</strong></p>
-            {l.halls.length === 0 && <p className="muted">Ninguno.</p>}
-            {l.halls.map((h) => (
-              <p key={h.id} className="muted">
-                {h.locke_name} · {h.species} · puesto {h.pos} ·{' '}
-                {h.locke_status === 'ganado' ? `+${h.points}` : 'locke sin ganar (+0)'}
-                {h.shiny ? ' ✨' : ''}
-              </p>
-            ))}
+        <div className="lg-progress">
+          <div className="lg-progress-text">
+            <span><strong>{l.total}</strong> pts</span>
+            <span>{t.next ? `Faltan ${t.toNext} pts para ${t.next.name}` : 'Rango máximo alcanzado'}</span>
           </div>
-        )}
-
-        {isMine(l.trainer) && (
-        <div className="score-actions">
-          <button className="btn-ghost" onClick={() => onCustomize(l)}>Personalizar leyenda</button>
-          <button className="btn-ghost" onClick={() => onEdit(l)}>
-            {l.auto ? 'Añadir extras' : 'Editar'}
-          </button>
-          {!l.auto && (
-            <button className="btn-danger" onClick={() => onDelete(l)}>Restablecer</button>
-          )}
+          <span className="lg-bar big"><span style={{ width: `${t.pct}%` }} /></span>
+          <small className="muted">Faltan {l.next_in} de score para el siguiente punto</small>
         </div>
+
+        {l.extra_notes && <blockquote className="lg-quote">“{l.extra_notes}”</blockquote>}
+
+        {mine && (
+          <div className="lg-actions">
+            <button type="button" className="lg-btn purple" onClick={() => onCustomize(l)}>🎨 Personalizar</button>
+            <button type="button" className="lg-btn blue" onClick={() => onEdit(l)}>
+              ✏️ {l.auto ? 'Añadir extras' : 'Editar / extras'}
+            </button>
+            <ActionMenu items={[!l.auto && { label: 'Restablecer', tone: 'bad', onClick: () => onDelete(l) }]} />
+          </div>
         )}
       </div>
-    </article>
+
+      <div className="lg-feats">
+        <h3>Hazañas</h3>
+        {l.runs.length === 0 && l.halls.length === 0 && <p className="muted">Todavía ninguna.</p>}
+        <ol className="lg-timeline">
+          {l.halls.map((h) => {
+            const won = h.locke_status === 'ganado';
+            return (
+              <li key={`h${h.id}`} className={won ? 'gold' : 'muted-item'}>
+                <span className="lg-dot" aria-hidden="true">🏆</span>
+                <div>
+                  <strong>{h.locke_name}</strong>
+                  <span>
+                    Campeón #{h.pos} · {h.species}
+                    {won ? ` · +${h.points}` : ' · locke sin ganar (+0)'}{h.shiny ? ' ✨' : ''}
+                  </span>
+                </div>
+              </li>
+            );
+          })}
+          {l.runs.map((r) => (
+            <li key={`r${r.id}`} className={r.shiny ? 'cyan' : 'blue'}>
+              <span className="lg-dot" aria-hidden="true">{r.shiny ? '✨' : '📖'}</span>
+              {/* Lleva a la bitácora (o al Historial si el locke ya terminó) con el Pokémon resaltado */}
+              <Link to={`/${r.locke_status === 'en_curso' ? 'bitacoras' : 'historial'}?log=${r.log_id}&p=${r.id}`}>
+                <strong>{r.log_name}</strong>
+                <span>Bitácora · {r.species} · {r.score} de score{r.shiny ? ' · shiny' : ''}</span>
+              </Link>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
   );
 }
 
@@ -120,6 +189,11 @@ export default function Leyendas() {
   const [custom, setCustom] = useState(null); // leyenda a la que se le cambia la imagen
   const [error, setError] = useState('');
   const [owner, setOwner] = useState('all');
+  const [sort, setSort] = useState('total');
+  const [query, setQuery] = useState('');
+  const [selKey, setSelKey] = useState(null);
+  const panelRef = useRef(null);
+  const trainers = useTrainers();
 
   const fail = (e) => setError(e.message);
   const load = () => api.getLegends().then(setLegends).catch(fail);
@@ -161,35 +235,105 @@ export default function Leyendas() {
     try { await api.deleteLegend(l.id); load(); } catch (e) { fail(e); }
   };
 
-  // El puesto (#) se cuenta dentro de lo que se está viendo
-  const shown = legends.filter((l) => passes(owner, l.trainer));
+  const trColor = (name) => trainers.find((t) => low(t.name) === low(name))?.color || '#c9c9d4';
+
+  // El backend ya las manda por puntos; el puesto (#) se cuenta en el orden elegido
+  const shown = legends
+    .filter((l) => passes(owner, l.trainer))
+    .sort((a, b) => (b[sort] || 0) - (a[sort] || 0) || b.total - a.total || b.total_score - a.total_score);
+  const rankOf = new Map(shown.map((l, i) => [l.key, i + 1]));
+  const q = low(query);
+  const found = q
+    ? shown.filter((l) => low(l.nickname).includes(q) || l.species.some((s) => low(s).includes(q)) || low(l.evo_line).includes(q))
+    : shown;
+  const podium = q ? [] : found.slice(0, 3);
+  const rest = q ? found : found.slice(3);
+  const selected = found.find((l) => l.key === selKey) || found[0];
+
+  const pick = (l) => {
+    setSelKey(l.key);
+    // En celular el panel queda arriba: lo trae a la vista
+    requestAnimationFrame(() => panelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  };
+
+  const ultra = shown.filter((l) => tierOf(l.total).index === TIERS.length - 1).length;
+  const shinies = shown.filter((l) => l.shiny).length;
 
   return (
     <>
       <Navbar />
-      <main className="content">
-        <div className="admin-title">
-          <h2>Leyendas</h2>
-          <button className="btn-primary" onClick={() => openModal(null)}>+ Nueva leyenda</button>
+      <main className="content legends-page">
+        <header className="lg-hero">
+          <div>
+            <span className="lg-kicker">Los que hicieron historia</span>
+            <h1>Salón de Leyendas</h1>
+            <div className="lg-counts">
+              <span>⭐ <strong>{shown.length}</strong> leyendas</span>
+              <span className="cyan">💎 <strong>{ultra}</strong> ultra</span>
+              <span className="gold">✨ <strong>{shinies}</strong> shiny</span>
+            </div>
+          </div>
+          <button type="button" className="lg-btn red" onClick={() => openModal(null)}>+ Nueva leyenda</button>
+        </header>
+
+        <div className="lg-toolbar">
+          <OwnerFilter value={owner} onChange={setOwner} />
+          <div className="lg-sorts" role="group" aria-label="Ordenar por">
+            {SORTS.map((s) => (
+              <button key={s.key} type="button" className={`lg-chip${sort === s.key ? ' on' : ''}`}
+                aria-pressed={sort === s.key} onClick={() => setSort(s.key)}>
+                {s.icon} {s.label}
+              </button>
+            ))}
+          </div>
+          <input className="lg-search" type="search" placeholder="🔍 Buscar apodo o especie…"
+            value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Buscar leyenda" />
         </div>
-        <p className="muted" style={{ marginBottom: 16 }}>
-          Una leyenda es única por entrenador, línea evolutiva y nombre. Aparecen solas con
-          al menos 1 punto, de mayor a menor.
-        </p>
-        <OwnerFilter value={owner} onChange={setOwner} />
+
+        <div className="lg-scale" aria-label="Rangos por puntos">
+          {TIERS.map((t, i) => (
+            <span key={t.name} className={`lg-scale-item tier-${i}`}>
+              <i aria-hidden="true" />
+              <span><strong>{t.name}</strong><small>{tierRange(i)} pts</small></span>
+            </span>
+          ))}
+        </div>
+
         {error && <p className="error" style={{ padding: 0 }}>⚠ {error}</p>}
         {shown.length === 0 && (
           <p className="muted">
             Todavía ningún Pokémon llega a 1 punto (100 de score, un shiny o un locke ganado).
           </p>
         )}
+        {shown.length > 0 && found.length === 0 && <p className="muted">Ninguna leyenda coincide con “{query}”.</p>}
 
-        <div className="grid">
-          {shown.map((l, i) => (
-            <LegendCard key={l.key} l={l} rank={i + 1} onEdit={openModal} onDelete={remove}
-              onCustomize={setCustom} />
-          ))}
-        </div>
+        {podium.length > 0 && (
+          <div className="lg-podium">
+            {podium.map((l, i) => (
+              <PodiumCard key={l.key} l={l} place={i + 1} selected={selected?.key === l.key}
+                onSelect={() => pick(l)} trColor={trColor(l.trainer)} />
+            ))}
+          </div>
+        )}
+
+        {selected && (
+          <div ref={panelRef} className="lg-panel-wrap">
+            <LegendPanel l={selected} rank={rankOf.get(selected.key)} trColor={trColor(selected.trainer)}
+              onEdit={openModal} onDelete={remove} onCustomize={setCustom} />
+          </div>
+        )}
+
+        {rest.length > 0 && (
+          <section>
+            {!q && <h2 className="lg-section-title">Más leyendas</h2>}
+            <div className="lg-grid">
+              {rest.map((l) => (
+                <LegendTile key={l.key} l={l} rank={rankOf.get(l.key)} selected={selected?.key === l.key}
+                  onSelect={() => pick(l)} trColor={trColor(l.trainer)} />
+              ))}
+            </div>
+          </section>
+        )}
       </main>
 
       {modal && (

@@ -180,6 +180,17 @@ y para eso necesita la `ACCESS_KEY` del servidor (si está definida). Un 401 en 
   combates al final. En celular "+ Pokémon" es un botón flotante.
 - `ScoreCard`: botones de un toque +Kill / +Asist. / +MVP justo debajo del nombre; "Ajustar" muestra los contadores con − y cantidad.
 
+## Leyendas (/leyendas)
+
+- "Salón de Leyendas": contadores (leyendas, ultra, shiny), "+ Nueva leyenda", filtro Mío / <el otro> / Todos,
+  orden Puntos / Score / Shiny (el # se cuenta en ese orden) y buscador por apodo, especie o línea.
+- **Rangos** por puntos de leyenda, de 50 en 50 (`src/rarity.js` → `tierOf`, clases CSS `.tier-0`…`.tier-6`):
+  Común 0–50 (gris), Poco común 51–100 (verde), Raro 101–150 (azul), Épico 151–200 (morado),
+  Especial 201–250 (rosa), Leyenda 251–300 (dorado), Ultra leyenda 301+ (diamante con brillo animado).
+- Podio top 3 (oro/plata/bronce) y "Más leyendas" como cartas coleccionables con el marco de su rango y barra hacia
+  el siguiente. Al tocar una se abre arriba su panel: stats con íconos, avance de rango, frase (`extra_notes`),
+  "Hazañas" (halls y bitácoras, con enlace) y botones Personalizar (morado), Editar (azul) y ⋯ → Restablecer.
+
 ## Usuarios y dispositivos
 
 - Kore usa más el celular y Miguel la computadora: toda pantalla debe verse bien en ambos.
