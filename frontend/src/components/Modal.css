@@ -180,8 +180,65 @@
   .fp-steppers { gap: 6px; }
   .fp-step-row { grid-template-columns: 32px minmax(0, 1fr) 32px; }
   .fp-types-pick { grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); }
-  .fp-gender button { font-size: 13px; padding: 10px 4px; }
+  .fp-gender button { font-size: 13px; padding: 10px 4px; flex: 1 1 40%; }
 }
 @media (prefers-reduced-motion: reduce) {
   .fp-sprite img, .fp-sparkle, .fp-spin { animation: none; }
 }
+
+/* Leyendas: carta de vista previa (LegendPreview), puntos rápidos y Personalizar */
+.lgp { display: flex; align-items: center; justify-content: center; gap: 14px; }
+.lgp-frame { width: min(240px, 100%); animation: fp-pop .4s cubic-bezier(.2, 1.4, .4, 1); }
+.lgp-card { display: grid; justify-items: center; gap: 4px; padding: 14px 14px 16px; text-align: center; }
+.lgp-card strong { font: 700 20px var(--heading); overflow-wrap: anywhere; }
+.lgp-card .muted { font-size: 12px; text-transform: capitalize; }
+.lgp-tier { font-size: 12px; font-weight: 700; padding: 2px 10px; border-radius: 999px; color: #111; background: var(--tg); }
+.lgp-art { width: 120px; height: 120px; object-fit: contain; filter: drop-shadow(0 8px 12px #000a); animation: fp-pop .35s cubic-bezier(.2, 1.4, .4, 1); }
+.lgp-empty { display: block; width: 54px; height: 54px; border-radius: 50%; border: 3px solid #111; opacity: .5; background: linear-gradient(#e53935 46%, #111 46% 56%, #eee 56%); }
+.lgp-empty.big { width: 80px; height: 80px; margin: 20px 0; }
+.lgp-points { font: 700 26px var(--heading); color: var(--tc); line-height: 1.1; }
+.lgp-points small { font-size: 13px; color: var(--muted); }
+.lgp-bar { width: 80%; height: 6px; border-radius: 99px; background: #ffffff14; overflow: hidden; }
+.lgp-bar span { display: block; height: 100%; background: var(--tg); transition: width .4s; }
+.lgp-note { font-size: 11px; color: var(--muted); }
+.lgp-before { display: grid; justify-items: center; gap: 4px; opacity: .7; }
+.lgp-before img { width: 72px; height: 72px; object-fit: contain; filter: grayscale(.4); }
+.lgp-before small { font-size: 11px; color: var(--muted); }
+.lgp-arrow { font-size: 22px; color: var(--mt); animation: lgp-nudge 1.2s ease-in-out infinite; }
+@keyframes lgp-nudge { 50% { transform: translateX(4px); } }
+
+.lgf-quick { display: flex; gap: 6px; flex-wrap: wrap; }
+.lgf-quick button {
+  flex: 1; min-width: 48px; padding: 8px 6px; border-radius: 10px; cursor: pointer; font: 700 14px inherit;
+  border: 1px solid #22c55e66; background: #22c55e14; color: #86efac; transition: transform .12s;
+}
+.lgf-quick button.neg { border-color: #ef444466; background: #ef444414; color: #fca5a5; }
+.lgf-quick button.reset { border-color: var(--border); background: #ffffff08; color: var(--muted); }
+.lgf-quick button:active { transform: scale(.94); }
+.fp-gender .g-A { --gc: #eab308; }
+
+.lgi-tabs { position: relative; display: grid; grid-template-columns: 1fr 1fr; padding: 4px; border-radius: 14px; background: #0f0f15; border: 1px solid var(--border); }
+.lgi-tabs button { position: relative; z-index: 1; padding: 10px; border: 0; background: transparent; color: var(--muted); font: 700 14px inherit; cursor: pointer; border-radius: 10px; transition: color .2s; }
+.lgi-tabs button.on { color: #fff; }
+.lgi-tab-glow {
+  position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px); border-radius: 10px;
+  background: linear-gradient(120deg, var(--mt), color-mix(in srgb, var(--mt) 60%, #7c3aed)); box-shadow: 0 4px 14px color-mix(in srgb, var(--mt) 40%, transparent);
+  transform: translateX(calc(var(--i) * 100%)); transition: transform .25s cubic-bezier(.2, 1.2, .4, 1);
+}
+.form label.lgi-drop {
+  position: relative; display: grid; justify-items: center; gap: 4px; padding: 22px 14px; border-radius: 16px; cursor: pointer; text-align: center;
+  border: 2px dashed color-mix(in srgb, var(--mt) 50%, var(--border)); background: color-mix(in srgb, var(--mt) 6%, transparent);
+  color: var(--text); transition: background .15s, border-color .15s, transform .15s;
+}
+.form label.lgi-drop:hover, .form label.lgi-drop.drag { background: color-mix(in srgb, var(--mt) 16%, transparent); border-color: var(--mt); transform: scale(1.01); }
+.form label.lgi-drop.has { border-style: solid; border-color: #22c55e88; background: #22c55e10; }
+.lgi-drop input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.lgi-drop-icon { font-size: 34px; }
+.lgi-drop strong { font-size: 15px; overflow-wrap: anywhere; }
+.lgi-drop small { color: var(--muted); font-size: 12px; }
+.lgi-probe { display: none; }
+@media (max-width: 760px) {
+  .lgp-art { width: 100px; height: 100px; }
+  .lgp-before img { width: 56px; height: 56px; }
+}
+@media (prefers-reduced-motion: reduce) { .lgp-arrow, .lgp-frame, .lgp-art { animation: none; } }

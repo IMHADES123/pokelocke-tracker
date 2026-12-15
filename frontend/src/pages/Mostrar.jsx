@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { getLockeTypes, getLockesFull, createLockeType } from '../api';
+import { lockeTypeColor } from '../logUtils';
 import Navbar from '../components/Navbar';
 import ChampionCard from '../components/ChampionCard';
 import LivesBadge from '../components/LivesBadge';
@@ -201,7 +202,8 @@ export default function Mostrar() {
             <button
               key={t.id}
               type="button"
-              className={`chip ${t.id === activeTypeId ? 'active' : ''}`}
+              className={`chip typed ${t.id === activeTypeId ? 'active' : ''}`}
+              style={{ '--tc': lockeTypeColor(t.name) }}
               aria-pressed={t.id === activeTypeId}
               onClick={() => setActiveTypeId(t.id)}
             >

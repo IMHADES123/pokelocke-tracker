@@ -9,7 +9,7 @@ import { Tile, StackedBar, Legend, BarList, Donut, Ring, Podium, SpriteCards, Ta
 import {
   STATUS, low, cap, pct, lockeOf, summary, groupLockes, countBy,
   byIdentity, bySpecies, byElement, duelTable,
-  trainerProfile, VERSUS, timeline, deathTiming, lockeDeathList, livesLeft, ACHIEVEMENTS, isComeback,
+  trainerProfile, VERSUS, timeline, deathTiming, lockeDeathList, livesLeft, ACHIEVEMENTS, ACH_CATS, isComeback,
 } from '../stats';
 
 const FALLBACK = ['#e53935', '#3b82f6', '#a855f7', '#14b8a6'];
@@ -288,6 +288,8 @@ export default function Estadisticas() {
   const [error, setError] = useState('');
   const [owner, setOwner] = useState('all');
   const [tab, setTab] = useState('general');
+  const [achCat, setAchCat] = useState('all');
+  const [achShow, setAchShow] = useState('all'); // all | done | todo
   const [query, setQuery] = useState('');
   const [detail, setDetail] = useState(null); // clave del Pokémon que se ve en grande
   const trainers = useTrainers();
@@ -823,20 +825,45 @@ export default function Estadisticas() {
         )}
         {s && tab === 'logros' && (
           <div className="stats-grid">
-            <Section title="Logros" icon="🏅" wide accent="#eab308" hint="Medallas que se desbloquean con lo que van logrando en sus lockes.">
+            <Section title="Logros" icon="🏅" wide accent="#eab308" hint={`${ACHIEVEMENTS.length} medallas que se desbloquean con lo que van logrando en sus lockes: bronce, plata, oro y diamante.`}>
+              <div className="ach-filters">
+                <div className="ach-cats" role="group" aria-label="Categoría">
+                  <button className={achCat === 'all' ? 'on' : ''} onClick={() => setAchCat('all')}>🏅 Todos</button>
+                  {ACH_CATS.map((c) => (
+                    <button key={c.key} className={achCat === c.key ? 'on' : ''} onClick={() => setAchCat(c.key)}>{c.icon} {c.label}</button>
+                  ))}
+                </div>
+                <div className="ach-cats show" role="group" aria-label="Mostrar">
+                  {[['all', 'Todos'], ['done', '✅ Logrados'], ['todo', '🔒 Pendientes']].map(([k, label]) => (
+                    <button key={k} className={achShow === k ? 'on' : ''} onClick={() => setAchShow(k)}>{label}</button>
+                  ))}
+                </div>
+              </div>
               <PerTrainer people={people}>
                 {(p) => {
                   const pr = profOf(p.name);
                   if (!pr) return null;
                   const list = ACHIEVEMENTS.map((a) => ({ ...a, v: a.get(pr) })).map((a) => ({ ...a, done: a.v >= a.goal }));
                   const done = list.filter((a) => a.done).length;
+                  const medals = [1, 2, 3, 4].map((t) => list.filter((a) => a.done && a.tier === t).length);
+                  const shown = list
+                    .filter((a) => achCat === 'all' || a.cat === achCat)
+                    .filter((a) => achShow === 'all' || (achShow === 'done' ? a.done : !a.done))
+                    .sort((a, b) => b.done - a.done || (b.v / b.goal) - (a.v / a.goal));
                   return (
                     <>
                       <div className="ach-count"><span><strong>{done}</strong> de {list.length} desbloqueados</span>
-                        <div className="ach-total"><span style={{ width: `${(done / list.length) * 100}%` }} /></div></div>
+                        <div className="ach-total"><span style={{ width: `${(done / list.length) * 100}%` }} /></div>
+                        <div className="ach-medals">
+                          {['Bronce', 'Plata', 'Oro', 'Diamante'].map((m, i) => (
+                            <span key={m} className={`ach-medal t${i + 1}`} title={m}><i />{medals[i]}</span>
+                          ))}
+                        </div>
+                      </div>
+                      {shown.length === 0 && <p className="muted">Nada por aquí con ese filtro.</p>}
                       <div className="ach-grid">
-                        {list.sort((a, b) => b.done - a.done).map((a) => (
-                          <div key={a.key} className={`ach ${a.done ? 'done' : ''}`} title={a.desc}>
+                        {shown.map((a) => (
+                          <div key={a.key} className={`ach t${a.tier} ${a.done ? 'done' : ''}`} title={a.desc}>
                             <span className="ach-icon">{a.done ? a.icon : '🔒'}</span>
                             <strong>{a.name}</strong>
                             <small>{a.desc}</small>

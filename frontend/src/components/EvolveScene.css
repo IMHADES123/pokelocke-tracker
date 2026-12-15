@@ -1,0 +1,81 @@
+/* Evolucionar: opciones con sprite y la escena de evolución (EvolveForm.jsx) */
+.evo-current { display: flex; align-items: center; gap: 12px; }
+.evo-current img { width: 64px; height: 64px; object-fit: contain; filter: drop-shadow(0 4px 6px #0008); }
+.evo-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.evo-option {
+  display: grid; justify-items: center; gap: 6px; padding: 14px 10px; border-radius: 16px; cursor: pointer; color: var(--text); font: inherit;
+  border: 1px solid #a855f766; background: radial-gradient(circle at 50% 35%, #a855f733, transparent 65%), #17171f;
+  transition: transform .15s, box-shadow .15s, border-color .15s;
+}
+.evo-option:hover:not(:disabled) { transform: translateY(-3px); border-color: #c084fc; box-shadow: 0 10px 26px #a855f744; }
+.evo-option:disabled { opacity: .6; cursor: wait; }
+.evo-option-art { width: 96px; height: 96px; display: grid; place-items: center; }
+.evo-option-art img { width: 96px; height: 96px; object-fit: contain; filter: brightness(0) invert(1) drop-shadow(0 0 8px #c084fc); transition: filter .3s; }
+.evo-option:hover .evo-option-art img { filter: drop-shadow(0 6px 10px #000a); }
+.evo-option-q { font: 700 44px var(--heading); color: #c084fc; }
+.evo-option strong { font: 700 17px var(--heading); }
+.evo-option-go { padding: 6px 14px; border-radius: 999px; background: linear-gradient(90deg, #7c3aed, #a855f7); color: #fff; font-weight: 700; font-size: 13px; }
+
+.evo-scene {
+  position: fixed; inset: 0; z-index: 200; display: grid; grid-template-rows: 1fr auto; overflow: hidden;
+  background: radial-gradient(circle at 50% 42%, #2a1b4a, #08060f 70%); animation: modal-fade .3s ease-out;
+}
+.evo-rays {
+  position: absolute; left: 50%; top: 42%; width: 220vmax; height: 220vmax; translate: -50% -50%; opacity: .5;
+  background: repeating-conic-gradient(from 0deg, #ffffff10 0 8deg, transparent 8deg 20deg);
+  animation: evo-spin 18s linear infinite;
+}
+.evo-scene.evolving .evo-rays { animation-duration: 6s; }
+.evo-scene.done .evo-rays { background: repeating-conic-gradient(from 0deg, #fde68a26 0 8deg, transparent 8deg 20deg); opacity: .9; }
+@keyframes evo-spin { to { rotate: 360deg; } }
+.evo-stage { position: relative; display: grid; place-items: center; }
+.evo-stage img { grid-area: 1 / 1; width: min(46vmin, 280px); height: min(46vmin, 280px); object-fit: contain; }
+.evo-from { filter: drop-shadow(0 10px 16px #000a); }
+.evo-scene.evolving .evo-from, .evo-scene.evolving .evo-to { filter: brightness(0) invert(1) drop-shadow(0 0 18px #fff) drop-shadow(0 0 40px #c4b5fd); }
+.evo-scene.evolving .evo-from { animation: evo-old 5.2s linear forwards; }
+.evo-scene.evolving .evo-to { animation: evo-new 5.2s linear forwards; }
+/* Se alternan cada vez más rápido, como en los juegos */
+@keyframes evo-old {
+  0%, 14% { opacity: 1; transform: scale(1); } 20% { opacity: 0; transform: scale(.7); } 26% { opacity: 1; transform: scale(1); }
+  36% { opacity: 0; transform: scale(.7); } 41% { opacity: 1; transform: scale(1); } 49% { opacity: 0; } 53% { opacity: 1; }
+  59% { opacity: 0; } 62% { opacity: 1; } 66% { opacity: 0; } 68% { opacity: 1; } 71% { opacity: 0; } 73% { opacity: 1; }
+  75% { opacity: 0; } 77% { opacity: 1; } 79% { opacity: 0; } 80% { opacity: 1; } 82%, 100% { opacity: 0; }
+}
+@keyframes evo-new {
+  0%, 14% { opacity: 0; transform: scale(.7); } 20% { opacity: 1; transform: scale(1.05); } 26% { opacity: 0; }
+  36% { opacity: 1; transform: scale(1.05); } 41% { opacity: 0; } 49% { opacity: 1; } 53% { opacity: 0; }
+  59% { opacity: 1; } 62% { opacity: 0; } 66% { opacity: 1; } 68% { opacity: 0; } 71% { opacity: 1; } 73% { opacity: 0; }
+  75% { opacity: 1; } 77% { opacity: 0; } 79% { opacity: 1; } 80% { opacity: 0; } 82%, 100% { opacity: 1; transform: scale(1.1); }
+}
+.evo-flash { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+.evo-scene.evolving .evo-flash { animation: evo-flash 5.2s ease-in forwards; }
+.evo-scene.done .evo-flash { animation: evo-unflash .7s ease-out; }
+@keyframes evo-flash { 0%, 84% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes evo-unflash { from { opacity: 1; } to { opacity: 0; } }
+.evo-new { filter: drop-shadow(0 12px 20px #000a) drop-shadow(0 0 30px #fde68a88); animation: evo-reveal .9s cubic-bezier(.2, 1.4, .4, 1); }
+@keyframes evo-reveal { from { transform: scale(.6); } }
+.evo-star {
+  position: absolute; left: 50%; top: 50%; color: #fde68a; font-size: 22px; text-shadow: 0 0 10px #fde047;
+  animation: evo-star 1.2s var(--d) ease-out both;
+}
+@keyframes evo-star {
+  from { transform: translate(-50%, -50%) rotate(var(--a)) translateY(0) scale(.3); opacity: 1; }
+  to { transform: translate(-50%, -50%) rotate(var(--a)) translateY(calc(-1 * min(30vmin, 190px))) scale(1.2); opacity: 0; }
+}
+.evo-scene.stopped .evo-from { animation: evo-shake .5s ease-in-out 2; }
+@keyframes evo-shake { 25% { transform: translateX(-10px); } 75% { transform: translateX(10px); } }
+
+/* Caja de texto tipo juego */
+.evo-box {
+  position: relative; z-index: 1; margin: 0 auto 28px; width: min(640px, calc(100% - 28px)); padding: 18px 20px; border-radius: 16px;
+  background: #f8fafc; color: #0f172a; border: 4px solid #334155; box-shadow: inset 0 0 0 3px #cbd5e1, 0 14px 30px #000b;
+  font-size: 18px; line-height: 1.4; padding-bottom: max(18px, env(safe-area-inset-bottom));
+}
+.evo-box p { margin: 0; min-height: 2.8em; }
+.evo-box strong { color: #7c3aed; }
+.evo-actions { display: flex; justify-content: flex-end; margin-top: 8px; min-height: 40px; }
+.evo-btn { padding: 9px 18px; border-radius: 999px; border: 0; font: 700 15px inherit; cursor: pointer; }
+.evo-btn.stop { background: #e2e8f0; color: #334155; }
+.evo-btn.ok { background: linear-gradient(90deg, #7c3aed, #a855f7); color: #fff; box-shadow: 0 4px 0 #5b21b6; animation: fp-pop .4s; }
+@media (max-width: 760px) { .evo-box { font-size: 16px; margin-bottom: calc(16px + env(safe-area-inset-bottom)); } }
+@media (prefers-reduced-motion: reduce) { .evo-rays, .evo-star, .evo-new { animation: none; } }

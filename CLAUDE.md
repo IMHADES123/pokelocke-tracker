@@ -185,6 +185,15 @@ y para eso necesita la `ACCESS_KEY` del servidor (si está definida). Un 401 en 
 - `components/FormParts.jsx`: `PokePreview` (sprite y tipos en vivo), `FormSection`, `Stepper` (− / +), `GenderPicker`,
   `ShinySwitch`, `TypePicker` (chips; 1.º toque = tipo 1). Los usan `ScorePokemonForm` y `ChampionForm`, que además
   cargan imagen y tipos solos 0.7 s después de escribir la especie (si hay internet).
+- **Evolucionar** (`EvolveForm.jsx` + `EvolveScene.css`): opciones con su sprite en silueta; al elegir, escena a pantalla
+  completa como en los juegos (siluetas que se alternan, destello, revelación con caja de texto). "Detener" la cancela;
+  se guarda al tocar "¡Genial!" o solo a los ~4 s. Sin internet o sin imágenes se guarda directo.
+- **Leyendas**: `LegendForm` (Editar/Nueva) y `LegendImageForm` (Personalizar) muestran `LegendPreview` (carta con el marco
+  de su rango y puntos en vivo); puntos extra con − / + y botones rápidos; Personalizar con pestañas URL / Subir y zona
+  para arrastrar. `GET /legends/sources` trae también `image_url`.
+- **Color por tipo de locke** (`lockeTypeColor` en `logUtils.js`): Nuzlocke verde, Hardlocke rojo, Randomlocke morado,
+  Ruletalocke rosa, Megalocke azul, Duallocke verde agua; los tipos nuevos toman uno fijo por su nombre. Se usa en los
+  chips de Mostrar, Administrar, Bitácoras e Historial (`.chip.typed`, `.lk-type`).
 
 ## Bitácoras (/bitacoras)
 
@@ -265,7 +274,8 @@ y para eso necesita la `ACCESS_KEY` del servidor (si está definida). Un 401 en 
   en "Todos", tablero "Hades vs Kore" (`VERSUS`, 👑 a quien va ganando) y secciones en columnas con franja de su color (`PerTrainer`).
 - Nuevas: línea de tiempo por mes, locke más limpio/trágico, vidas que sobraron (vidas propias, sin series), asesino serial,
   ¿cuándo mueren? (`died_at` − inicio del locke), shinys, naturalezas y habilidades del Hall, racha y remontadas de Duallocke
-  (`isComeback`) y Logros (`ACHIEVEMENTS`, con progreso). Tocar un Pokémon abre su ficha (`PokeDetail`). Números con `CountUp`.
+  (`isComeback`) y Logros (`ACHIEVEMENTS`, 52 con progreso, categoría `cat` de `ACH_CATS` y medalla `tier` 1 bronce …
+  4 diamante; filtros por categoría y Logrados / Pendientes). Tocar un Pokémon abre su ficha (`PokeDetail`). Números con `CountUp`.
 - `GET /api/stats` manda además `difficulty`, `died_at`, `created_at` de bitácora y `ability`/`nature` de campeones.
 - Colores: estados ganado/perdido/en curso (verde/rojo/amarillo), tipos con su color de `pokemon_types`,
   entrenadores con el color de su perfil.
