@@ -2353,3 +2353,64 @@ a.btn-add { text-decoration: none; display: inline-block; }
   .ach-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 .ach:not(.done) .ach-icon { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--mc) 45%, transparent); }
+
+/* Guía: cuadros de Pokémon, tu equipo y recientes con el color de sus tipos */
+.gx-mon {
+  --c1: #3a3a48; --c2: var(--c1); position: relative; overflow: hidden;
+  border-color: color-mix(in srgb, var(--c1) 55%, transparent);
+  background:
+    radial-gradient(circle at 50% 38%, color-mix(in srgb, var(--c1) 45%, transparent), transparent 62%),
+    linear-gradient(160deg, color-mix(in srgb, var(--c1) 26%, #15151d), color-mix(in srgb, var(--c2) 22%, #15151d));
+  transition: transform .15s ease, border-color .15s ease, box-shadow .2s ease;
+}
+.gx-mon::before {
+  content: ''; position: absolute; width: 96px; height: 96px; top: 2px; left: 50%; translate: -50% 0; border-radius: 50%;
+  border: 10px solid #ffffff0c; background: linear-gradient(transparent 46%, #ffffff0c 46% 54%, transparent 54%);
+}
+.gx-mon:hover {
+  transform: translateY(-4px) scale(1.02); border-color: var(--c1);
+  box-shadow: 0 10px 24px color-mix(in srgb, var(--c1) 35%, transparent);
+}
+.gx-mon:hover img { animation: gx-hop .45s ease; }
+@keyframes gx-hop { 40% { transform: translateY(-8px); } }
+.gx-mon img { position: relative; filter: drop-shadow(0 4px 4px #0008); }
+.gx-mon .gx-num { color: color-mix(in srgb, var(--c1) 45%, #fff); opacity: .8; position: relative; }
+.gx-mon-name { position: relative; text-shadow: 0 1px 2px #0008; }
+.gx-mon-types { position: relative; display: flex; gap: 4px; margin-top: 6px; }
+.gx-mon-types span {
+  width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 12px;
+  box-shadow: 0 0 0 2px #0005;
+}
+.gx-team-mon {
+  --c1: #3a3a48; --c2: var(--c1); border-color: color-mix(in srgb, var(--c1) 55%, transparent);
+  background: linear-gradient(120deg, color-mix(in srgb, var(--c1) 32%, #1b1b24), color-mix(in srgb, var(--c2) 18%, #1b1b24));
+  transition: transform .15s, box-shadow .2s, border-color .15s;
+}
+.gx-team-mon:hover:not(:disabled) { transform: translateY(-3px); border-color: var(--c1); box-shadow: 0 8px 20px color-mix(in srgb, var(--c1) 30%, transparent); }
+.gx-team-mon img { filter: drop-shadow(0 4px 4px #0008); }
+.gx-team-mon small { color: color-mix(in srgb, var(--c1) 40%, #e5e7eb) !important; }
+.gx-chip.tinted {
+  --c1: #334155; --c2: var(--c1); border-color: color-mix(in srgb, var(--c1) 70%, transparent); color: #fff;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--c1) 55%, #0f172a), color-mix(in srgb, var(--c2) 40%, #0f172a));
+  text-shadow: 0 1px 2px #0008;
+}
+.gx-chip.tinted:hover { border-color: #fff; }
+.gx-chip.fav.tinted { box-shadow: 0 0 0 1px #f5c54288 inset; }
+
+/* Elegir de tu bitácora (campeón): cada Pokémon con el color de su tipo */
+.picker-item {
+  --c1: #3a3a48; --c2: var(--c1); border-color: color-mix(in srgb, var(--c1) 50%, var(--border));
+  background: linear-gradient(100deg, color-mix(in srgb, var(--c1) 26%, #15151d), color-mix(in srgb, var(--c2) 12%, #15151d) 70%);
+  transition: transform .12s, border-color .15s, box-shadow .15s;
+}
+.picker-item:hover:not(:disabled) { border-color: var(--c1); transform: translateX(3px); }
+.picker-item.active { border-color: #fde047; box-shadow: 0 0 0 2px #fde04788, 0 6px 16px #0006; }
+.picker-item img { filter: drop-shadow(0 3px 3px #0008); }
+.picker-item.dead { --c1: #4b5563; --c2: #374151; }
+.picker-item .picker-types { display: flex; gap: 4px; }
+.picker-item .picker-types span { padding: 1px 7px; border-radius: 999px; font-size: 10px; font-weight: 700; color: #fff; text-shadow: 0 1px 2px #0009; text-transform: uppercase; }
+.picker-tag { padding: 3px 9px; border-radius: 999px; font-weight: 700; }
+.picker-tag.alive { background: #22c55e22; color: #86efac; border: 1px solid #22c55e55; }
+.picker-tag.dead { background: #ef444422; color: #fca5a5; border: 1px solid #ef444455; }
+.picker-tag.hall { background: #eab30822; color: #fde68a; border: 1px solid #eab30855; }
+.picker-label { font: 700 13px var(--heading); color: #fde68a; }

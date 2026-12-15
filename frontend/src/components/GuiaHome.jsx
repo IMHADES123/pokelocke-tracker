@@ -4,7 +4,14 @@ import { TYPES, textOn } from '../data/typeChart';
 import { artwork, sprite, findExact } from '../guia';
 import useMyTeam from '../useMyTeam';
 import { SearchBox, Pill } from './GuiaParts';
-import { TYPE_ICON, KIND_LABEL, typeBg, pokemonOfDay } from '../guiaUi';
+import { TYPE_ICON, KIND_LABEL, typeBg, typeColor, pokemonOfDay } from '../guiaUi';
+
+// Colores de un Pokémon o movimiento (sus tipos) para pintar su cuadro
+const tint = (t = []) => {
+  const list = [t].flat().filter(Boolean);
+  if (!list.length) return undefined;
+  return { '--c1': typeColor(list[0]), '--c2': typeColor(list[1] || list[0]) };
+};
 
 const PAGE = 24;
 
@@ -34,7 +41,7 @@ function Pokedex({ g, onOpen, memory }) {
             <>
               <span className="gx-chips-label">Recientes:</span>
               {recent.map((r) => (
-                <button key={`${r.kind}${r.k}`} className="gx-chip" onClick={() => onOpen(r.kind, r.x)} title={KIND_LABEL[r.kind]}>
+                <button key={`${r.kind}${r.k}`} className={`gx-chip ${r.x.t ? 'tinted' : ''}`} style={tint(r.x.t)} onClick={() => onOpen(r.kind, r.x)} title={KIND_LABEL[r.kind]}>
                   {r.kind === 'p' && <img src={sprite(r.x.id)} alt="" loading="lazy" />}
                   {r.x.es}
                 </button>
@@ -55,7 +62,7 @@ function Pokedex({ g, onOpen, memory }) {
           <div className="gx-chips">
             <span className="gx-chips-label">Favoritos:</span>
             {favs.map((p) => (
-              <button key={p.k} className="gx-chip fav" onClick={() => onOpen('p', p)}>
+              <button key={p.k} className="gx-chip fav tinted" style={tint(p.t)} onClick={() => onOpen('p', p)}>
                 <img src={sprite(p.id)} alt="" loading="lazy" />⭐ {p.es}
               </button>
             ))}
@@ -131,10 +138,13 @@ function TypeExplorer({ g, onOpen }) {
         {list.length === 0 && <p className="muted">No hay Pokémon de este tipo en esa generación.</p>}
         <div className="gx-mons">
           {list.slice(0, shown).map((p) => (
-            <button key={p.id} className="gx-mon" onClick={() => onOpen('p', p)}>
+            <button key={p.id} className="gx-mon" style={tint(p.t)} onClick={() => onOpen('p', p)}>
               <img src={sprite(p.id)} alt="" loading="lazy" />
               <span className="gx-num">#{String(p.id).padStart(3, '0')}</span>
               <span className="gx-mon-name">{p.es}</span>
+              <span className="gx-mon-types" aria-label={p.t.join(' / ')}>
+                {p.t.map((t) => <span key={t} style={{ background: typeColor(t) }} title={t}>{TYPE_ICON[t]}</span>)}
+              </span>
             </button>
           ))}
         </div>
@@ -175,7 +185,8 @@ function MyTeam({ g, onOpen }) {
         {alive.map((p) => {
           const x = findExact(g, 'p', p.species);
           return (
-            <button key={p.id} className="gx-team-mon" disabled={!x} onClick={() => x && onOpen('p', x)}>
+            <button key={p.id} className="gx-team-mon" style={x ? tint(x.t) : p.type1_color ? { '--c1': p.type1_color, '--c2': p.type2_color || p.type1_color } : undefined}
+              disabled={!x} onClick={() => x && onOpen('p', x)}>
               <img src={p.image_url || (x && sprite(x.id))} alt="" loading="lazy" />
               <span>
                 <strong>{p.nickname || p.species}</strong>

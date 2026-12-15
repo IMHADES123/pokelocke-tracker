@@ -23,7 +23,7 @@ export default function BitacoraPicker({ pokemon, taken = [], selected, onPick }
 
   return (
     <div className="picker">
-      <span className="picker-label">Elegir de tu bitácora</span>
+      <span className="picker-label">📒 Elegir de tu bitácora</span>
       <input
         type="search"
         value={q}
@@ -39,6 +39,7 @@ export default function BitacoraPicker({ pokemon, taken = [], selected, onPick }
               key={p.id}
               type="button"
               className={`picker-item${p.is_dead ? ' dead' : ''}${selected === p.id ? ' active' : ''}`}
+              style={p.type1_color ? { '--c1': p.type1_color, '--c2': p.type2_color || p.type1_color } : undefined}
               disabled={used}
               onClick={() => onPick(p)}
               title={used ? 'Ya está en el Hall de la Fama' : `Elegir a ${p.nickname}`}
@@ -47,9 +48,15 @@ export default function BitacoraPicker({ pokemon, taken = [], selected, onPick }
               <span className="picker-text">
                 <strong>{p.shiny ? '✨ ' : ''}{p.nickname}</strong>
                 <span className="muted">{p.species}</span>
+                {p.type1 && (
+                  <span className="picker-types">
+                    <span style={{ background: p.type1_color }}>{p.type1}</span>
+                    {p.type2 && <span style={{ background: p.type2_color }}>{p.type2}</span>}
+                  </span>
+                )}
               </span>
-              <span className="picker-tag">
-                {used ? '🏆 En el Hall' : p.is_dead ? '💀 Muerto' : '❤ Vivo'}
+              <span className={`picker-tag ${used ? 'hall' : p.is_dead ? 'dead' : 'alive'}`}>
+                {used ? '🏆 En el Hall' : p.is_dead ? '💀 Muerto' : '💚 Vivo'}
               </span>
             </button>
           );

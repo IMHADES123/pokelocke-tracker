@@ -1,6 +1,15 @@
 import { useState } from 'react';
 import { useTrainers } from './OwnerFilter';
 import { myName } from '../session';
+import { lockeTypeColor } from '../logUtils';
+import { FormSection, Stepper } from './FormParts';
+
+const STATUS = [
+  { key: 'en_curso', icon: '⏳', label: 'En curso' },
+  { key: 'ganado', icon: '🏆', label: 'Ganado' },
+  { key: 'perdido', icon: '💀', label: 'Perdido' },
+];
+const DIFFICULTIES = ['Fácil', 'Estándar', 'Difícil', 'Extremo'];
 
 const norm = (s) => (s || '').trim().toLowerCase();
 
@@ -60,35 +69,83 @@ export default function LockeForm({ initial, lockeTypes, series = [], onSave, on
     onSave(data);
   };
 
+  const tc = lockeTypeColor(type?.name || '');
+  const st = STATUS.find((x) => x.key === f.status) || STATUS[0];
+  const colorOf = (n) => trainers.find((t) => norm(t.name) === norm(n))?.color || '#3a3a48';
+  const setLives = (v) => setF((p) => ({ ...p, start_lives: v }));
+
   return (
     <form className="form" onSubmit={submit}>
-      <label>Nombre del locke
-        <input value={f.name} onChange={set('name')} required placeholder="Nuzlocke — Platinum" />
-      </label>
-
-      <div className="form-row">
-        <label>Tipo de locke
-          <select value={f.locke_type_id} onChange={set('locke_type_id')}>
-            {lockeTypes.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-          </select>
-        </label>
-        <label>Entrenador
-          <input value={f.trainer} disabled />
-        </label>
+      <div className={`lk-preview st-${f.status}`} style={{ '--tc': tc }}>
+        <span className="lk-preview-medal" aria-hidden="true">{st.icon}</span>
+        <div>
+          <strong>{f.name || 'Tu nuevo locke'}</strong>
+          <span className="lk-preview-chips">
+            {type && <span className="lk-type">{type.name}</span>}
+            {f.game && <span>🎮 {f.game}</span>}
+            {f.difficulty && <span>🔥 {f.difficulty}</span>}
+          </span>
+        </div>
       </div>
 
-      {isDual && (
-        <label>Segundo entrenador (cada uno lleva su bitácora, sus vidas y su Hall de la Fama)
-          <select value={f.trainer2} onChange={set('trainer2')} required>
-            <option value="">— Elige —</option>
-            {partners.map((t) => <option key={t.id} value={t.name}>{t.name}</option>)}
-          </select>
+      <FormSection icon="🎮" title="El locke" tone="red">
+        <label>Nombre del locke
+          <input value={f.name} onChange={set('name')} required placeholder="Nuzlocke — Platinum" />
         </label>
-      )}
+        <div className="fp-field">
+          <span className="fp-label">Tipo de locke</span>
+          <div className="lk-types" role="radiogroup" aria-label="Tipo de locke">
+            {lockeTypes.map((t) => (
+              <button key={t.id} type="button" role="radio" aria-checked={Number(f.locke_type_id) === t.id}
+                className={Number(f.locke_type_id) === t.id ? 'on' : ''} style={{ '--tc': lockeTypeColor(t.name) }}
+                onClick={() => setF((p) => ({ ...p, locke_type_id: t.id }))}>
+                {t.name}
+              </button>
+            ))}
+          </div>
+        </div>
+        <label>Juego
+          <input value={f.game} onChange={set('game')} placeholder="Platinum" />
+        </label>
+      </FormSection>
+
+      <FormSection icon="👥" title={isDual ? 'Entrenadores' : 'Entrenador'} tone="blue">
+        <div className="lk-trainers">
+          <span className="lk-trainer on" style={{ '--oc': colorOf(f.trainer) }}>
+            <span className="owner-avatar" style={{ background: colorOf(f.trainer) }}>{f.trainer[0]?.toUpperCase()}</span>
+            {f.trainer}
+          </span>
+          {isDual && <span className="lk-vs" aria-hidden="true">+</span>}
+          {isDual && partners.map((t) => (
+            <button key={t.id} type="button" className={`lk-trainer ${f.trainer2 === t.name ? 'on' : ''}`} style={{ '--oc': t.color }}
+              aria-pressed={f.trainer2 === t.name} onClick={() => setF((p) => ({ ...p, trainer2: t.name }))}>
+              <span className="owner-avatar" style={{ background: t.color }}>{t.name[0]?.toUpperCase()}</span>
+              {t.name}
+            </button>
+          ))}
+        </div>
+        {isDual && (
+          <>
+            <input className="fp-required" value={f.trainer2} onChange={() => {}} required tabIndex={-1} aria-hidden="true" />
+            <p className="form-msg">Cada uno lleva su bitácora, sus vidas y su Hall de la Fama.</p>
+          </>
+        )}
+      </FormSection>
+
+      <FormSection icon="🏁" title="Estado" tone="gold">
+        <div className="lk-status" role="radiogroup" aria-label="Estado">
+          {STATUS.map((x) => (
+            <button key={x.key} type="button" role="radio" aria-checked={f.status === x.key}
+              className={`s-${x.key} ${f.status === x.key ? 'on' : ''}`} onClick={() => setF((p) => ({ ...p, status: x.key }))}>
+              <span aria-hidden="true">{x.icon}</span> {x.label}
+            </button>
+          ))}
+        </div>
+      </FormSection>
 
       {isMega && (
-        <>
-          <label>Serie de vidas (los lockes de una misma serie comparten vidas)
+        <FormSection icon="❤️" title="Serie de vidas" tone="red">
+          <label>Los lockes de una misma serie comparten vidas
             <select value={f.series_id} onChange={set('series_id')}>
               <option value="">— Sin serie —</option>
               {options.map((s) => (
@@ -103,62 +160,53 @@ export default function LockeForm({ initial, lockeTypes, series = [], onSave, on
                 <input value={ns.name} required placeholder="Megalocke 1"
                   onChange={(e) => setNs((p) => ({ ...p, name: e.target.value }))} />
               </label>
-              <label>Vidas iniciales
-                <input type="number" min="1" value={ns.start_lives}
-                  onChange={(e) => setNs((p) => ({ ...p, start_lives: e.target.value }))} />
-              </label>
+              <Stepper icon="❤️" label="Vidas iniciales" value={ns.start_lives} step={5} min={1}
+                onChange={(v) => setNs((p) => ({ ...p, start_lives: v }))} />
             </div>
           )}
-        </>
+        </FormSection>
       )}
 
       {(isHard || optionalLives) && (
-        <label>
-          Vidas {isDual ? '(opcional, cada entrenador tiene las suyas)'
-            : optionalLives ? '(opcional, solo de este locke)' : '(solo de este locke)'}
-          <div className="chips">
+        <FormSection icon="❤️" title="Vidas" tone="red">
+          <p className="form-msg">
+            {isDual ? 'Opcional: cada entrenador tiene las suyas.'
+              : optionalLives ? 'Opcional, solo de este locke.' : 'Solo de este locke.'}
+          </p>
+          <div className="lk-lives">
             {optionalLives && (
-              <button type="button"
-                className={`chip ${!f.start_lives ? 'on' : ''}`}
-                onClick={() => setF((p) => ({ ...p, start_lives: '' }))}>
-                Sin vidas
+              <button type="button" className={!f.start_lives ? 'on none' : 'none'} onClick={() => setLives('')}>
+                🚫 Sin vidas
               </button>
             )}
             {presets.map((n) => (
-              <button key={n} type="button"
-                className={`chip ${Number(f.start_lives) === n ? 'on' : ''}`}
-                onClick={() => setF((p) => ({ ...p, start_lives: n }))}>
-                {n}
+              <button key={n} type="button" className={Number(f.start_lives) === n ? 'on' : ''} onClick={() => setLives(n)}>
+                ❤️ {n}
               </button>
             ))}
           </div>
-          <input type="number" min="1" value={f.start_lives}
-            onChange={set('start_lives')}
-            placeholder={optionalLives ? 'Otro número (vacío = sin vidas)' : 'Otro número'} />
-        </label>
+          <Stepper icon="✏️" label="Otro número" value={f.start_lives || ''} min={optionalLives ? 0 : 1}
+            onChange={(v) => setLives(Number(v) > 0 ? v : '')} />
+        </FormSection>
       )}
 
-      <div className="form-row">
-        <label>Estado
-          <select value={f.status} onChange={set('status')}>
-            <option value="en_curso">En curso</option>
-            <option value="ganado">Ganado</option>
-            <option value="perdido">Perdido</option>
-          </select>
-        </label>
-        <label>Juego
-          <input value={f.game} onChange={set('game')} placeholder="Platinum" />
-        </label>
-      </div>
-
-      <div className="form-row">
-        <label>Dificultad
-          <input value={f.difficulty} onChange={set('difficulty')} />
-        </label>
+      <FormSection icon="📜" title="Reglas" tone="purple">
+        <div className="fp-field">
+          <span className="fp-label">Dificultad</span>
+          <div className="lk-diff">
+            {DIFFICULTIES.map((d, i) => (
+              <button key={d} type="button" className={`d${i} ${norm(f.difficulty) === norm(d) ? 'on' : ''}`}
+                onClick={() => setF((p) => ({ ...p, difficulty: d }))}>
+                {['🌱', '⚖️', '🔥', '☠️'][i]} {d}
+              </button>
+            ))}
+          </div>
+          <input value={f.difficulty} onChange={set('difficulty')} aria-label="Dificultad (otra)" placeholder="Otra dificultad" />
+        </div>
         <label>Reglas activas
           <input value={f.rules} onChange={set('rules')} placeholder="3 Reglas Básicas" />
         </label>
-      </div>
+      </FormSection>
 
       <div className="form-actions">
         <button type="button" className="btn-ghost" onClick={onCancel}>Cancelar</button>
