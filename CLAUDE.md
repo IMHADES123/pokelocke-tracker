@@ -70,6 +70,8 @@ y para eso necesita la `ACCESS_KEY` del servidor (si está definida). Un 401 en 
   `start_lives` (vidas propias; en Duallocke, las de cada entrenador).
 - `champions` (Hall de la Fama, máx. 6 por entrenador y locke, validado en backend): `trainer`, `position`, datos del Pokémon,
   habilidad, naturaleza, resumen, shiny, `evo_line`. Cascade al borrar el locke.
+  Al añadir uno en Administrar se elige de tu bitácora de ese locke (vivos y muertos, con buscador;
+  `components/BitacoraPicker.jsx`): copia apodo, especie, género, imagen, tipos y shiny, y busca la habilidad.
 - `score_logs` (bitácora de un locke, con su `trainer`; único por `(locke_id, lower(trainer))`) → `score_pokemon`: kills, assists, mvps, is_dead, died_at, shiny, evo_line.
 - Claves únicas (`unique_keys_v7.sql`): `legends (lower(trainer), evo_line, lower(nickname))` y
   `score_pokemon (log_id, evo_line, lower(nickname))`.
