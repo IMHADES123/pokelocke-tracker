@@ -31,7 +31,7 @@ frontend/  React 19 + Vite 8 + React Router 7 (ESM). Lint: oxlint. Despliegue: V
   src/data/typeChart.js   Tabla de efectividad de tipos (estática, Gen 6+), usada por /tipos y /guia
   src/data/guia.json      Índice de la Guía Pokémon (generado con scripts/build-guide-data.mjs desde los CSV de PokéAPI)
   src/guia.js             Guía: carga el índice, búsqueda en inglés/español/latino, movimientos por juego (PokéAPI)
-  src/components/*.jsx    Formularios, tarjetas, modal, navbar
+  src/components/*.jsx    Formularios (FormParts.jsx), tarjetas, modal (Modal.css), navbar
   src/components/ZoomImage.jsx  Imagen que se ve en grande al tocarla (Leyendas, bitácora, Hall de la Fama, Administrar)
 database/  SQL sueltos que se aplican a mano, en este orden:
   schema.sql → seed.sql → scores.sql → legends.sql → legends_v2.sql → trainers_v3.sql
@@ -167,6 +167,24 @@ y para eso necesita la `ACCESS_KEY` del servidor (si está definida). Un 401 en 
 - `ChampionCard`: medalla #1 oro / #2 plata / #3 bronce, brillo con el color de su tipo (dorado si es shiny),
   tipos rellenos (`TypeBadge solid`) y animación escalonada al abrir. Respeta `prefers-reduced-motion`.
 - Títulos con la fuente Fredoka (Google Fonts, cae a Inter sin conexión).
+
+## Administrar (/admin)
+
+- `pages/Administrar.jsx` + `pages/Administrar.css` (`.ad-*`). Carga `GET /lockes/full` (lockes con sus campeones).
+  Resumen (en curso, ganados, perdidos, campeones; tocar uno filtra), pastillas por estado y tipo, buscador.
+- Tarjetas por estado (⏳ en curso azul, 🏆 ganado dorado, 💀 perdido rojo) con chips de tipo/juego/dificultad/vidas y el
+  mini equipo de cada entrenador (6 lugares, "N/6"). Botones ✏️ Editar (azul), 👑 Campeones (dorado) y ⋯ → Eliminar.
+- Campeones: 6 lugares por posición con medalla; un lugar vacío "+" abre "Añadir campeón" con esa posición (`defaultPosition`).
+  En celular "+ Nuevo locke" es botón flotante.
+
+## Ventanas y formularios
+
+- `components/Modal.jsx` + `Modal.css`: encabezado con color e ícono según el título (o `tone` / `icon`), entrada con
+  rebote, hoja desde abajo en celular, Esc / ✕ / tocar afuera cierran y, si hubo cambios, preguntan antes. Guardar y
+  Cancelar quedan fijos abajo. En PC el cursor va al primer campo.
+- `components/FormParts.jsx`: `PokePreview` (sprite y tipos en vivo), `FormSection`, `Stepper` (− / +), `GenderPicker`,
+  `ShinySwitch`, `TypePicker` (chips; 1.º toque = tipo 1). Los usan `ScorePokemonForm` y `ChampionForm`, que además
+  cargan imagen y tipos solos 0.7 s después de escribir la especie (si hay internet).
 
 ## Bitácoras (/bitacoras)
 
