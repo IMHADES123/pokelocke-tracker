@@ -182,6 +182,18 @@ y para eso necesita la `ACCESS_KEY` del servidor (si está definida). Un 401 en 
   Acciones de color (`.act-btn`): Ajustar verde agua, Editar ficha azul, Evolución morado, 💀 Murió rojo, 💚 Revivir verde.
   Los muertos llevan calaverita 💀 (junto al nombre, sobre el sprite y en `TeamStrip`) además del gris.
 
+## Historial (/historial)
+
+- `pages/Historial.jsx` + `pages/Historial.css` (`.hx-*`). Resumen (terminados, ganados, perdidos, % victoria, caídos),
+  línea de tiempo (🏆/💀 por fecha, racha actual; tocar un punto abre y baja a esa tarjeta), filtros en pastillas
+  (resultado y tipo de locke con color), buscador por nombre o juego y orden (reciente, antiguo, más caídos, más vivos).
+- Tarjetas doradas (ganado) o rojas (perdido): juego, entrenador, fecha, chips de tipo / Duallocke / vidas, equipo
+  (`TeamStrip`, se traen todas las bitácoras terminadas) y barra de supervivencia (😱 si fue brutal).
+- "Abrir ficha": vivos, caídos, MVP, podio (`components/LogPodium.jsx`, compartido con Bitácoras; utilidades en
+  `src/logUtils.js`), sobrevivientes (solo editar/evolucionar), cementerio y combates del Duallocke.
+- "🏆 Ver en el Hall" (solo ganados) lleva a `/?type=<locke_type_id>&locke=<id>`: Mostrar elige ese tipo, abre la
+  tarjeta y la resalta. `GET /scores/logs` trae además `game`, `locke_type_id` y `locke_type`.
+
 ## Leyendas (/leyendas)
 
 - "Salón de Leyendas": contadores (leyendas, ultra, shiny), "+ Nueva leyenda", filtro Mío / <el otro> / Todos,

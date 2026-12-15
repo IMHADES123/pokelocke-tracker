@@ -17,11 +17,12 @@ const NO_LINE = {
 exports.getLogs = async (req, res) => {
   const { rows } = await pool.query(`
     SELECT s.*, l.name AS locke_name, l.trainer AS locke_trainer, l.trainer2,
-      l.status AS locke_status, l.series_id, l.start_lives,
+      l.status AS locke_status, l.series_id, l.start_lives, l.game, l.locke_type_id, lt.name AS locke_type,
       (SELECT COUNT(*) FROM score_pokemon p WHERE p.log_id = s.id)::int AS total,
       (SELECT COUNT(*) FROM score_pokemon p WHERE p.log_id = s.id AND p.is_dead)::int AS dead
     FROM score_logs s
     JOIN lockes l ON l.id = s.locke_id
+    LEFT JOIN locke_types lt ON lt.id = l.locke_type_id
     ORDER BY s.created_at DESC`);
   res.json(await withSeries(rows));
 };
