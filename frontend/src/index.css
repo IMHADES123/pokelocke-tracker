@@ -1663,3 +1663,27 @@ a.btn-add { text-decoration: none; display: inline-block; }
   .lg-frame.tier-6 { animation: none; }
   .lg-podium-item, .lg-tile-btn, .lg-btn { transition: none; }
 }
+
+/* Botones de color de la tarjeta del Pokémon y calaverita de los muertos */
+.score-card .score-actions .act-btn {
+  border: 1px solid; border-radius: 10px; font-weight: 700; cursor: pointer; transition: filter .15s, transform .1s;
+}
+.act-btn:hover { filter: brightness(1.2); }
+.act-btn:active { transform: scale(.96); }
+.act-btn.adjust { border-color: #14b8a666; background: #14b8a61a; color: #5eead4; }
+.act-btn.adjust.on { border-color: #2dd4bf; background: #14b8a633; }
+.act-btn.edit { border-color: #3b82f666; background: #3b82f61a; color: #93c5fd; }
+.act-btn.evolve { border-color: #a855f766; background: #a855f71a; color: #d8b4fe; }
+.act-btn.dead { border-color: #ef444477; background: #ef44441f; color: #fca5a5; }
+.act-btn.revive { border-color: #22c55e66; background: #22c55e1a; color: #86efac; }
+.score-sprite { position: relative; }
+.dead-skull {
+  position: absolute; right: -4px; bottom: -4px; width: 28px; height: 28px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; font-size: 16px;
+  background: #1b1b24; border: 2px solid #ef4444aa; box-shadow: 0 2px 6px #0008;
+}
+.team-slot { position: relative; }
+.slot-skull {
+  position: absolute; right: -4px; bottom: -4px; font-size: 13px; line-height: 1;
+  filter: drop-shadow(0 1px 2px #000);
+}
