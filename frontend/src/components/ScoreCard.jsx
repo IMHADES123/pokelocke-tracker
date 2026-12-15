@@ -96,12 +96,6 @@ export default function ScoreCard({ p, onStat, onEdit, onDead, onEvolve, readOnl
       </div>
       {p._pending && <p className="pending-tag">⏳ Sin subir: se guarda al volver el internet</p>}
 
-      <p className="score-line">
-        <span><b>{p.kills}</b> kills</span>
-        <span><b>{p.assists}</b> asist.</span>
-        <span><b>{p.mvps}</b> MVP</span>
-      </p>
-
       {canPlay && (
         <div className="quick-stats">
           {QUICK.map((q) => (
@@ -111,6 +105,13 @@ export default function ScoreCard({ p, onStat, onEdit, onDead, onEvolve, readOnl
           ))}
         </div>
       )}
+
+      <p className="score-line">
+        <span><b>{p.kills}</b> kills</span>
+        <span><b>{p.assists}</b> asist.</span>
+        <span><b>{p.mvps}</b> MVP</span>
+      </p>
+
 
       {canPlay && adjust && (
         <div className="score-stats">

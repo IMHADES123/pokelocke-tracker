@@ -1324,10 +1324,19 @@ a.btn-add { text-decoration: none; display: inline-block; }
 .add-poke { margin-left: auto; align-self: center; }
 
 .lp {
-  padding: 14px 14px 0; border-radius: 18px; border: 1px solid #f5c54255; overflow: hidden;
+  padding: 0 14px; border-radius: 18px; border: 1px solid #f5c54255; overflow: hidden;
   background: radial-gradient(320px 140px at 50% 0%, #f5c54222, transparent 70%), var(--panel);
 }
-.lp h3 { text-align: center; font-family: var(--heading); font-size: 17px; font-weight: 600; color: var(--gold-soft); margin-bottom: 8px; }
+.lp summary { display: flex; align-items: center; gap: 12px; min-height: 52px; cursor: pointer; list-style: none; }
+.lp summary::-webkit-details-marker { display: none; }
+.lp summary::after { content: '▾'; margin-left: auto; color: var(--gold-soft); }
+.lp[open] summary::after { content: '▴'; }
+.lp[open] summary { margin-bottom: 4px; }
+.lp-mini { display: flex; }
+.lp-mini img { width: 34px; height: 34px; object-fit: contain; margin-right: -6px; }
+.lp-title { font-family: var(--heading); font-size: 17px; font-weight: 600; color: var(--gold-soft); }
+.lp-leader { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+@media (max-width: 760px) { .lp-leader { display: none; } }
 .lp-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: 8px; max-width: 520px; margin: 0 auto; }
 .lp-place { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; text-align: center; }
 .lp-place img { width: 68px; height: 68px; object-fit: contain; }
@@ -1419,4 +1428,14 @@ a.btn-add { text-decoration: none; display: inline-block; }
 @media (max-width: 760px) {
   .content.logs-page { padding: 20px 14px; }
   .log-card .hall-card-info { gap: 8px; }
+}
+
+/* Locke perdido: calaveritas en lugar del equipo, sin desplegar */
+.hall-card.lost { opacity: .85; border-color: #ef444444; }
+.lost-strip { display: flex; align-items: center; gap: 12px; }
+.team-slot.skull { border: 2px solid #ef444455; background: #1a0f12; font-size: 24px; line-height: 1; }
+.lost-caption { color: #f87171; font-size: 13px; font-weight: 600; white-space: nowrap; }
+@media (max-width: 760px) {
+  .lost-strip { flex-direction: column; align-items: stretch; gap: 8px; }
+  .team-slot.skull { font-size: 20px; }
 }

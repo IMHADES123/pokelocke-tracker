@@ -161,8 +161,9 @@ y para eso necesita la `ACCESS_KEY` del servidor (si está definida). Un 401 en 
 - Encabezado "Salón de la Fama" con conteo (ganados, en curso, perdidos, campeones) del tipo y filtro elegidos.
 - Filtro Mío / Kore / Todos en pastillas con avatar e indicador que se desliza (`OwnerFilter`, igual en todas las páginas)
   y tipos de locke como chips (+ "Nuevo tipo"). Ganados primero, luego en curso, luego perdidos.
-- Cada locke es una tarjeta: ganado con borde dorado (abierta por defecto), en curso neutra, perdido atenuado.
-  Muestra los 6 sprites del equipo (lugares vacíos con mini Pokébola) y botón Pokébola "Ver campeones".
+- Cada locke es una tarjeta, todas plegadas al cargar: ganado con borde dorado, en curso neutra. Muestra los 6 sprites
+  del equipo (lugares vacíos con mini Pokébola) y botón Pokébola "Ver campeones". Un locke **perdido** no se
+  despliega: lleva 6 calaveritas 💀 y "Sin campeones".
 - `ChampionCard`: medalla #1 oro / #2 plata / #3 bronce, brillo con el color de su tipo (dorado si es shiny),
   tipos rellenos (`TypeBadge solid`) y animación escalonada al abrir. Respeta `prefers-reduced-motion`.
 - Títulos con la fuente Fredoka (Google Fonts, cae a Inter sin conexión).
@@ -175,9 +176,9 @@ y para eso necesita la `ACCESS_KEY` del servidor (si está definida). Un 401 en 
 - Un Duallocke es **una sola tarjeta**: entrenador del locke a la izquierda, `trainer2` a la derecha y en medio el
   marcador de combates (de `GET /lockes/:id/battles`). Cada lado abre su bitácora debajo.
 - Acciones Se ganó / Se perdió / Eliminar en el menú ⋯ (`ActionMenu`); un solo botón "Abrir bitácora".
-- Bitácora abierta: resumen (vivos, muertos, combates), podio top 3 (`.lp-*`), equipo, "Cementerio" desplegable y
+- Bitácora abierta: resumen (vivos, muertos, combates), podio top 3 plegable y plegado por defecto (`.lp-*`), equipo, "Cementerio" desplegable y
   combates al final. En celular "+ Pokémon" es un botón flotante.
-- `ScoreCard`: botones de un toque +Kill / +Asist. / +MVP; "Ajustar" muestra los contadores con − y cantidad.
+- `ScoreCard`: botones de un toque +Kill / +Asist. / +MVP justo debajo del nombre; "Ajustar" muestra los contadores con − y cantidad.
 
 ## Usuarios y dispositivos
 
