@@ -26,6 +26,7 @@ export default function Administrar() {
   const [selected, setSelected] = useState(null); // locke desplegado con sus campeones
   const [lockeModal, setLockeModal] = useState(null);
   const [champModal, setChampModal] = useState(null);
+  const [logPokemon, setLogPokemon] = useState(null); // Pokémon de tu bitácora del locke (null = cargando)
   const [error, setError] = useState('');
   const [owner, setOwner] = useState('all');
 
@@ -95,6 +96,20 @@ export default function Administrar() {
     } catch (e) { fail(e); }
   };
 
+  // Al añadir un campeón: trae los Pokémon (vivos y muertos) de tu bitácora en ese locke
+  const openNewChampion = async (t) => {
+    setLogPokemon(null);
+    setChampModal({ data: null, trainer: t });
+    try {
+      const me = myName().toLowerCase();
+      const logs = await api.getScoreLogs();
+      const log = logs.find((g) => g.locke_id === selected.id && (g.trainer || '').toLowerCase() === me);
+      setLogPokemon(log ? (await api.getScoreLog(log.id)).pokemon : []);
+    } catch {
+      setLogPokemon([]);
+    }
+  };
+
   const removeChampion = async (c) => {
     if (!window.confirm(`¿Eliminar a ${c.nickname} (${c.species})?`)) return;
     try {
@@ -162,7 +177,7 @@ export default function Administrar() {
                           <button
                             className="btn-primary"
                             disabled={champs.length >= MAX_CHAMPIONS}
-                            onClick={() => setChampModal({ data: null, trainer: t })}
+                            onClick={() => openNewChampion(t)}
                           >
                             + Añadir campeón
                           </button>
@@ -229,6 +244,8 @@ export default function Administrar() {
             natures={natures}
             trainers={[myName()]}
             defaultTrainer={myName()}
+            logPokemon={champModal.data ? undefined : logPokemon}
+            taken={champsOf(selected, myName())}
             onSave={saveChampion}
             onCancel={() => setChampModal(null)}
           />

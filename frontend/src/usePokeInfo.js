@@ -28,5 +28,15 @@ export default function usePokeInfo(initial) {
     return info;
   };
 
-  return { forms, form, setForm, load };
+  // Al elegir un Pokémon de la bitácora: su forma sale de su imagen (no se cambia la imagen guardada)
+  const loadSaved = async (f) => {
+    let info = await fetchPokemonInfo(f.species, { gender: f.gender });
+    const saved = formFromImage(info, f.image_url) || info.form;
+    if (saved !== info.form) info = await fetchPokemonInfo(f.species, { gender: f.gender, form: saved });
+    setForms(info.forms);
+    setForm(saved);
+    return info;
+  };
+
+  return { forms, form, setForm, load, loadSaved };
 }

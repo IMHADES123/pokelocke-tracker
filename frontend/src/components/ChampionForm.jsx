@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import usePokeInfo from '../usePokeInfo';
 import FormSelect from './FormSelect';
+import BitacoraPicker from './BitacoraPicker';
 
 export default function ChampionForm({
   initial, pokemonTypes, natures, trainers = [], defaultTrainer, onSave, onCancel,
+  logPokemon, taken = [],
 }) {
   const [f, setF] = useState({
     nickname: initial?.nickname || '',
@@ -22,7 +24,8 @@ export default function ChampionForm({
   });
   const [msg, setMsg] = useState('');
   const [loading, setLoading] = useState(false);
-  const { forms, form, setForm, load } = usePokeInfo(initial);
+  const [picked, setPicked] = useState(null);
+  const { forms, form, setForm, load, loadSaved } = usePokeInfo(initial);
 
   const set = (k) => (e) => setF((p) => ({ ...p, [k]: e.target.value }));
   const typeId = (name) =>
@@ -48,6 +51,38 @@ export default function ChampionForm({
       setMsg(`⚠ ${e.message}`);
     } finally {
       setLoading(false);
+    }
+  };
+
+  // Elegir un Pokémon de la bitácora: copia apodo, especie, género, imagen, tipos y shiny,
+  // y busca su habilidad en PokéAPI (si no hay internet se deja para escribirla a mano)
+  const pick = async (p) => {
+    setPicked(p.id);
+    const next = {
+      ...f,
+      nickname: p.nickname,
+      species: p.species,
+      gender: p.gender || 'M',
+      image_url: p.image_url || '',
+      type1_id: p.type1_id || '',
+      type2_id: p.type2_id || '',
+      shiny: !!p.shiny,
+    };
+    setF(next);
+    setMsg(`✔ ${p.nickname} elegido. Buscando su habilidad...`);
+    try {
+      const info = await loadSaved(next);
+      setF((cur) => ({
+        ...cur,
+        image_url: cur.image_url || (next.shiny ? info.shinyImage : info.image) || '',
+        type1_id: cur.type1_id || typeId(info.types[0]),
+        type2_id: cur.type1_id ? cur.type2_id : (info.types[1] ? typeId(info.types[1]) : ''),
+        ability: info.ability,
+        ability_description: info.description,
+      }));
+      setMsg(`✔ ${p.nickname} elegido. Revisa la habilidad y elige su naturaleza.`);
+    } catch {
+      setMsg(`✔ ${p.nickname} elegido. No pude cargar su habilidad; escríbela a mano.`);
     }
   };
 
@@ -104,6 +139,9 @@ export default function ChampionForm({
         </label>
       </div>
       <p className="form-msg">Si la posición ya la tiene otro campeón, intercambian lugares.</p>
+      {!initial && logPokemon !== undefined && (
+        <BitacoraPicker pokemon={logPokemon} taken={taken} selected={picked} onPick={pick} />
+      )}
       <div className="form-row">
         <label>Nombre (apodo)
           <input value={f.nickname} onChange={set('nickname')} required placeholder="Fern" />
