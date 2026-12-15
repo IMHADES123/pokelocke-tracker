@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { getLockeTypes, getLockesFull, createLockeType } from '../api';
 import Navbar from '../components/Navbar';
 import ChampionCard from '../components/ChampionCard';
@@ -18,11 +19,15 @@ const STATUS = {
 const EMPTY_IMG = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/656.png';
 const byPosition = (a, b) => (a.position ?? 99) - (b.position ?? 99) || a.id - b.id;
 
-function LockeCard({ locke }) {
+function LockeCard({ locke, focus }) {
   const won = locke.status === 'ganado';
   const lost = locke.status === 'perdido';
-  // Todo aparece plegado; un locke perdido no tiene campeones que mostrar
-  const [open, setOpen] = useState(false);
+  // Todo aparece plegado (salvo el que se pidió desde el Historial); un locke perdido no tiene campeones que mostrar
+  const [open, setOpen] = useState(!!focus && !lost);
+  const ref = useRef(null);
+  useEffect(() => {
+    if (focus) setTimeout(() => ref.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 200);
+  }, [focus]);
   const [spin, setSpin] = useState(0);
   const status = STATUS[locke.status] || STATUS.en_curso;
   // En un Duallocke cada entrenador tiene su propio Hall de la Fama
@@ -36,7 +41,7 @@ function LockeCard({ locke }) {
   const toggle = () => { setOpen(!open); setSpin(spin + 1); };
 
   return (
-    <article className={`hall-card ${status.cls}`}>
+    <article ref={ref} className={`hall-card ${status.cls}${focus ? ' focus' : ''}`}>
       <div className="hall-card-head">
         <div className="hall-card-info">
           <div className="hall-card-title">
@@ -123,12 +128,17 @@ export default function Mostrar() {
   const [lockes, setLockes] = useState([]);
   const [error, setError] = useState('');
   const [owner, setOwner] = useState('all');
+  // Desde el Historial: /?type=<tipo>&locke=<id> abre ese locke
+  const [params] = useSearchParams();
+  const focusId = Number(params.get('locke')) || null;
+  const wantType = useRef(Number(params.get('type')));
 
   useEffect(() => {
     getLockeTypes()
       .then((t) => {
         setLockeTypes(t);
-        if (t.length) setActiveTypeId(t[0].id);
+        const want = wantType.current;
+        if (t.length) setActiveTypeId(t.some((x) => x.id === want) ? want : t[0].id);
       })
       .catch((e) => setError(e.message));
   }, []);
@@ -214,7 +224,7 @@ export default function Mostrar() {
             </div>
           </div>
         )}
-        {sorted.map((locke) => <LockeCard key={locke.id} locke={locke} />)}
+        {sorted.map((locke) => <LockeCard key={locke.id} locke={locke} focus={locke.id === focusId} />)}
       </main>
 
       {typeModal && (
