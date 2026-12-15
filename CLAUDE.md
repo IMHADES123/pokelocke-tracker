@@ -24,7 +24,9 @@ frontend/  React 19 + Vite 8 + React Router 7 (ESM). Lint: oxlint. Despliegue: V
   src/components/OwnerFilter.jsx  Filtro "Mío / <el otro> / Todos" + useTrainers() + passes()
   src/pokeapi.js          Autocompletar (imagen normal/shiny, tipos, habilidad) y evoluciones
   src/sections.js         Secciones del menú
-  src/pages/*.jsx         Login, Mostrar, Administrar, Bitacoras, Historial, Leyendas, Series, TablaTipos, Guia
+  src/pages/*.jsx         Login, Mostrar, Administrar, Bitacoras, Historial, Leyendas, Series, TablaTipos, Guia, Estadisticas
+  src/stats.js            Cálculos de Estadísticas (resumen, por tipo/juego, cementerio, supervivencia, combates)
+  src/components/Charts.jsx  Gráficas sin librerías (CSS/SVG): Tile, StackedBar, BarList, Donut, Legend
   src/data/typeChart.js   Tabla de efectividad de tipos (estática, Gen 6+), usada por /tipos y /guia
   src/data/guia.json      Índice de la Guía Pokémon (generado con scripts/build-guide-data.mjs desde los CSV de PokéAPI)
   src/guia.js             Guía: carga el índice, búsqueda en inglés/español/latino, movimientos por juego (PokéAPI)
@@ -151,6 +153,7 @@ y para eso necesita la `ACCESS_KEY` del servidor (si está definida). Un 401 en 
 - `legends`: GET / · GET /sources · POST / (upsert por clave) · PUT /image {nickname, evo_line, url | data} · PUT /:id · DELETE /:id
 - `legend-images`: GET /:id (pública, imagen subida de una leyenda)
 - `series`: GET / · POST / · PUT /:id · DELETE /:id
+- `stats`: GET / (lockes, pokemon de bitácoras, champions y battles en filas compactas; el frontend agrupa)
 
 ## Usuarios y dispositivos
 
@@ -169,6 +172,18 @@ y para eso necesita la `ACCESS_KEY` del servidor (si está definida). Un 401 en 
   llevan id temporal `tmp-…` (mapa en `pl_idmap`). Al subir, `completeInfo` completa imagen y tipos con PokéAPI
   (`_fill`); al terminar se emite `pokelocke:synced` y las páginas recargan con `useOnSync` (Leyendas, vidas…).
 - Errores 4xx al subir quedan en la barra para corregir especie / reintentar / descartar. Sin migraciones de BD.
+
+## Estadísticas (/estadisticas)
+
+- Usa `GET /api/stats` + `GET /api/legends` y agrupa en el navegador según el filtro "Mío / <el otro> / Todos"
+  (en Todos compara a los dos lado a lado). Sin conexión muestra lo último guardado (caché de GET) y recarga con `useOnSync`.
+- "Probabilidad de victoria" = tasa histórica: ganados / terminados (no es predicción). Un Duallocke cuenta para los dos.
+  La racha usa el orden de `created_at` (no se guarda la fecha de cierre).
+- Secciones: resumen, por tipo de locke, por juego, cementerio (con buscador de apodo), especies que más mueren,
+  supervivencia por tipo y por especie, mejores actuaciones, apodos repetidos, Hall de la Fama, apariciones de
+  leyendas (lockes distintos), tipos favoritos (dona) y combates de Duallocke.
+- Colores: estados ganado/perdido/en curso (verde/rojo/amarillo), tipos con su color de `pokemon_types`,
+  entrenadores con el color de su perfil.
 
 ## Guía Pokémon (/guia)
 

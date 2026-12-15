@@ -155,6 +155,8 @@ export const imageSrc = (url) =>
 export const setLockeStatus = (id, status) =>
   request(`/lockes/${id}/status`, json('PATCH', { status }));
 // Series (vidas compartidas)
+// Estadísticas (todo lo registrado, en filas compactas)
+export const getStats = () => request('/stats');
 export const getSeries = () => request('/series');
 export const createSeries = (data) => request('/series', json('POST', data));
 export const updateSeries = (id, data) => request(`/series/${id}`, json('PUT', data));
