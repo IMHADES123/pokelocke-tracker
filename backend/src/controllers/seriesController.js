@@ -11,7 +11,21 @@ const clean = (b, me) => [
   Math.max(0, parseInt(b.bonus_if_deaths_under, 10) || 0),
 ];
 
-exports.getSeries = async (req, res) => res.json(await computeSeries());
+// Series con sus lockes; cada locke trae sus Pokémon muertos (cementerio y gráfica de vidas)
+exports.getSeries = async (req, res) => {
+  const series = await computeSeries();
+  const ids = series.flatMap((s) => s.lockes.map((l) => l.id));
+  if (!ids.length) return res.json(series);
+  const { rows } = await pool.query(`
+    SELECT p.id, p.nickname, p.species, p.image_url, p.died_at, p.log_id, sl.locke_id
+    FROM score_pokemon p JOIN score_logs sl ON sl.id = p.log_id
+    WHERE p.is_dead AND sl.locke_id = ANY($1::int[])
+    ORDER BY p.died_at NULLS LAST, p.id`, [ids]);
+  res.json(series.map((s) => ({
+    ...s,
+    lockes: s.lockes.map((l) => ({ ...l, dead: rows.filter((r) => r.locke_id === l.id) })),
+  })));
+};
 
 exports.createSeries = async (req, res) => {
   if (!req.body.name?.trim()) return res.status(400).json({ error: 'Nombre requerido' });
