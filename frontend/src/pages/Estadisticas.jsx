@@ -2,11 +2,14 @@ import { useEffect, useMemo, useState } from 'react';
 import * as api from '../api';
 import useOnSync from '../useOnSync';
 import Navbar from '../components/Navbar';
+import Modal from '../components/Modal';
+import { imageSrc } from '../api';
 import OwnerFilter, { passes, useTrainers } from '../components/OwnerFilter';
-import { Tile, StackedBar, Legend, BarList, Donut, Ring, Podium, SpriteCards, TagCloud } from '../components/Charts';
+import { Tile, StackedBar, Legend, BarList, Donut, Ring, Podium, SpriteCards, TagCloud, CountUp } from '../components/Charts';
 import {
   STATUS, low, cap, pct, lockeOf, summary, groupLockes, countBy,
   byIdentity, bySpecies, byElement, duelTable,
+  trainerProfile, VERSUS, timeline, deathTiming, lockeDeathList, livesLeft, ACHIEVEMENTS, isComeback,
 } from '../stats';
 
 const FALLBACK = ['#e53935', '#3b82f6', '#a855f7', '#14b8a6'];
@@ -18,11 +21,12 @@ const TABS = [
   { key: 'pokemon', label: 'Pokémon', icon: '🐾' },
   { key: 'gloria', label: 'Hall y Leyendas', icon: '🏆' },
   { key: 'dual', label: 'Duallocke', icon: '⚔️' },
+  { key: 'logros', label: 'Logros', icon: '🏅' },
 ];
 
-function Section({ title, icon, hint, children, wide }) {
+function Section({ title, icon, hint, children, wide, accent }) {
   return (
-    <section className={`stat-card ${wide ? 'wide' : ''}`}>
+    <section className={`stat-card ${wide ? 'wide' : ''}`} style={accent ? { '--accent': accent } : undefined}>
       <header className="stat-card-head">
         <h3>{icon && <span className="stat-icon">{icon}</span>}{title}</h3>
         {hint && <p className="muted">{hint}</p>}
@@ -42,7 +46,7 @@ function Who({ p }) {
 }
 
 // Tarjeta de un entrenador: dona de resultados con su probabilidad de victoria al centro
-function TrainerHero({ p, lockes }) {
+function TrainerHero({ p, lockes, prof, onPick }) {
   const r = summary(lockes);
   const slices = Object.entries(STATUS).map(([k, v]) => ({ label: v.label, color: v.color, value: r[k] }));
   const win = r.streak?.status === 'ganado';
@@ -70,6 +74,25 @@ function TrainerHero({ p, lockes }) {
         </div>
       </div>
       <p className="muted hero-note">Ganó {r.ganado} de {r.ganado + r.perdido} lockes terminados</p>
+      {prof && (
+        <>
+          <div className="hero-chips">
+            <span className="hc red">⚔️ <b><CountUp value={prof.kills} /></b> kills</span>
+            <span className="hc gold">⭐ <b><CountUp value={prof.mvps} /></b> MVP</span>
+            <span className="hc cyan">✨ <b><CountUp value={prof.shinies} /></b> shinys</span>
+            <span className="hc purple">🎖️ <b><CountUp value={prof.champs} /></b> campeones</span>
+            <span className="hc gray">💀 <b><CountUp value={prof.deaths} /></b> muertes</span>
+          </div>
+          {prof.best && (
+            <button type="button" className="hero-best" onClick={() => onPick(prof.best.key)}>
+              {prof.best.image && <img src={imageSrc(prof.best.image)} alt="" />}
+              <span><small>Su mejor Pokémon</small><strong>{prof.best.nickname}</strong>
+                <em>{cap(prof.best.species)} · {prof.best.score} pts en {prof.best.runs} locke{prof.best.runs === 1 ? '' : 's'}</em></span>
+              <span className="hero-best-go" aria-hidden="true">›</span>
+            </button>
+          )}
+        </>
+      )}
     </div>
   );
 }
@@ -132,6 +155,124 @@ function TypeDonut({ rows }) {
   );
 }
 
+// Una columna por entrenador, con franja de su color (en "Todos" quedan lado a lado)
+function PerTrainer({ people, children }) {
+  const multi = people.length > 1;
+  return (
+    <div className={`per-trainer ${multi ? 'many' : ''}`}>
+      {people.map((p) => (
+        <div key={p.name} className="per-trainer-col" style={{ '--c': p.color }}>
+          {multi && <div className="per-trainer-head"><Who p={p} /></div>}
+          {children(p)}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// Hades vs Kore: una barra de duelo por dato, con 👑 para quien va ganando
+function VersusBoard({ profiles, colors }) {
+  const [a, b] = profiles;
+  return (
+    <div className="vs-board">
+      <div className="vs-head">
+        <span style={{ color: colors[0] }}>{a.name}</span><span className="vs-badge">VS</span><span style={{ color: colors[1] }}>{b.name}</span>
+      </div>
+      {VERSUS.map((m) => {
+        const va = m.get(a);
+        const vb = m.get(b);
+        const fmt = m.fmt || ((v) => v);
+        const total = va + vb;
+        const left = total ? (va / total) * 100 : 50;
+        const winA = va !== vb && (m.lower ? va < vb : va > vb);
+        const winB = va !== vb && !winA;
+        return (
+          <div key={m.key} className="vs-row">
+            <strong className={`vs-val ${winA ? 'win' : ''}`}>{winA && '👑 '}{fmt(va)}</strong>
+            <div className="vs-mid">
+              <span className="vs-label">{m.icon} {m.label}</span>
+              <div className="vs-bar">
+                <span style={{ width: `${left}%`, background: colors[0] }} />
+                <span style={{ width: `${100 - left}%`, background: colors[1] }} />
+              </div>
+            </div>
+            <strong className={`vs-val right ${winB ? 'win' : ''}`}>{fmt(vb)}{winB && ' 👑'}</strong>
+          </div>
+        );
+      })}
+      <p className="muted chart-note">En muertes por locke gana quien tiene menos.</p>
+    </div>
+  );
+}
+
+// Columnas por mes: ganados, perdidos y en curso apilados
+function Timeline({ lockes }) {
+  const months = timeline(lockes);
+  if (!months.length) return <p className="muted chart-empty">Aún no hay lockes.</p>;
+  const max = Math.max(...months.map((m) => m.total), 1);
+  return (
+    <div className="timeline">
+      {months.map((m) => (
+        <div key={m.key} className="tl-col" title={`${m.label}: ${m.ganado} ganados · ${m.perdido} perdidos · ${m.en_curso} en curso`}>
+          <span className="tl-total">{m.total}</span>
+          <div className="tl-bar" style={{ height: `${(m.total / max) * 100}%` }}>
+            {['ganado', 'en_curso', 'perdido'].map((k) => m[k] > 0 && (
+              <span key={k} style={{ flex: m[k], background: STATUS[k].color }} />
+            ))}
+          </div>
+          <span className="tl-label">{m.label}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// Ficha al tocar un Pokémon: todos sus lockes con kills, MVP, si murió y sus Hall de la Fama
+function PokeDetail({ ident, data, onClose }) {
+  const [tr, line, nick] = ident.split('|');
+  const same = (x) => low(x.trainer) === tr && x.evo_line === line && low(x.nickname) === nick;
+  const rows = data.pokemon.filter(same);
+  const halls = data.champions.filter(same);
+  const lockeName = (id) => data.lockes.find((l) => l.id === id)?.name || 'Locke';
+  const last = rows[rows.length - 1] || halls[halls.length - 1];
+  if (!last) return null;
+  const total = (f) => rows.reduce((a, r) => a + (Number(r[f]) || 0), 0);
+  return (
+    <Modal title={last.nickname} onClose={onClose}>
+      <div className="pd-head">
+        {last.image_url && <img src={imageSrc(last.image_url)} alt={last.species} />}
+        <div>
+          <strong>{last.nickname}</strong>
+          <span className="muted">{cap(last.species)} · de {last.trainer}</span>
+          <div className="pd-chips">
+            <span className="hc red">⚔️ {total('kills')} kills</span>
+            <span className="hc blue">🤝 {total('assists')} asist.</span>
+            <span className="hc gold">⭐ {total('mvps')} MVP</span>
+            <span className="hc purple">🏆 {halls.length} Hall</span>
+          </div>
+        </div>
+      </div>
+      <ul className="pd-list">
+        {rows.map((r) => (
+          <li key={`p${r.id}`} className={r.is_dead ? 'dead' : ''}>
+            <span>{r.is_dead ? '💀' : '📖'}</span>
+            <div><strong>{lockeName(r.locke_id)}</strong>
+              <small>{r.kills} K · {r.assists} A · {r.mvps} MVP{r.shiny ? ' · ✨ shiny' : ''}{r.is_dead ? ' · murió' : ''}</small></div>
+            <b>{r.score} pts</b>
+          </li>
+        ))}
+        {halls.map((c) => (
+          <li key={`c${c.id}`} className="hall">
+            <span>🏆</span>
+            <div><strong>{lockeName(c.locke_id)}</strong>
+              <small>Campeón #{c.position || '—'}{c.nature ? ` · ${c.nature}` : ''}{c.ability ? ` · ${c.ability}` : ''}</small></div>
+          </li>
+        ))}
+      </ul>
+    </Modal>
+  );
+}
+
 function Highlight({ icon, color, label, value, sub }) {
   return (
     <div className="highlight" style={{ '--c': color }}>
@@ -148,6 +289,7 @@ export default function Estadisticas() {
   const [owner, setOwner] = useState('all');
   const [tab, setTab] = useState('general');
   const [query, setQuery] = useState('');
+  const [detail, setDetail] = useState(null); // clave del Pokémon que se ve en grande
   const trainers = useTrainers();
 
   const load = () => {
@@ -244,6 +386,14 @@ export default function Estadisticas() {
   }, [s, query]);
 
   const many = people.length > 1;
+  const profiles = useMemo(
+    () => (data ? people.map((p) => trainerProfile(p.name, data, legends)) : []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [data, legends, people.map((p) => p.name).join('|')],
+  );
+  const profOf = (name) => profiles.find((x) => low(x.name) === low(name));
+  const pick = (key) => setDetail(key);
+  const identKey = (p) => `${low(p.trainer)}|${p.evo_line}|${low(p.nickname)}`;
 
   const legendRank = s ? s.legends.map((l) => ({
     l, n: new Set([...l.runs, ...l.halls].map((x) => x.locke_id)).size,
@@ -256,6 +406,7 @@ export default function Estadisticas() {
     key: p.id, label: p.nickname, image: p.image_url, value: p.score,
     sub: `${cap(p.species)} · ${s.lockesById.get(p.locke_id)?.name || ''}${many ? ` · ${p.trainer}` : ''}`,
     title: `${p.kills} kills · ${p.assists} asistencias · ${p.mvps} MVP`,
+    onClick: () => pick(identKey(p)),
   })) : [];
 
   const dualTotal = s ? s.duel.reduce((a, d) => a + d.wins, 0) : 0;
@@ -290,8 +441,71 @@ export default function Estadisticas() {
             <Section title="Resumen" icon="🎯" wide
               hint="La probabilidad de victoria es la tasa histórica: lockes ganados entre lockes terminados. Un Duallocke cuenta para los dos.">
               <div className={`summary-cols ${many ? 'many' : ''}`}>
-                {people.map((p) => <TrainerHero key={p.name} p={p} lockes={s.lockes.filter((l) => lockeOf(l, p.name))} />)}
+                {people.map((p) => <TrainerHero key={p.name} p={p} lockes={s.lockes.filter((l) => lockeOf(l, p.name))}
+                  prof={profOf(p.name)} onPick={pick} />)}
               </div>
+            </Section>
+
+            {profiles.length === 2 && (
+              <Section title={`${profiles[0].name} vs ${profiles[1].name}`} icon="🥊" wide accent="#f472b6"
+                hint="Quién va ganando en cada cosa. La barra se reparte según lo que lleva cada uno.">
+                <VersusBoard profiles={profiles} colors={profiles.map((x) => colorOf(x.name))} />
+              </Section>
+            )}
+
+            <Section title="Línea de tiempo" icon="📅" wide accent="#3b82f6"
+              hint="Lockes por mes en que empezaron (no se guarda la fecha en que terminan).">
+              <PerTrainer people={people}>
+                {(p) => <Timeline lockes={s.lockes.filter((l) => lockeOf(l, p.name))} />}
+              </PerTrainer>
+              <Legend items={statusLegend} />
+            </Section>
+
+            <Section title="Locke más limpio y más trágico" icon="🧼" wide accent="#22c55e"
+              hint="Ganado con menos muertes, y el que más Pokémon se llevó (solo lockes terminados con bitácora).">
+              <PerTrainer people={people}>
+                {(p) => {
+                  const list = lockeDeathList(s.lockes.filter((l) => lockeOf(l, p.name)), s.pokemon.filter((x) => low(x.trainer) === low(p.name)));
+                  const clean = list.filter((x) => x.l.status === 'ganado').sort((a, b) => a.deaths - b.deaths || b.caught - a.caught)[0];
+                  const tragic = [...list].sort((a, b) => b.deaths - a.deaths)[0];
+                  if (!list.length) return <p className="muted chart-empty">Aún no termina ningún locke con bitácora.</p>;
+                  return (
+                    <div className="highlight-row">
+                      <Highlight icon="😇" color="#22c55e" label="Más limpio" value={clean ? clean.l.name : '—'}
+                        sub={clean ? `${clean.deaths} muerte${clean.deaths === 1 ? '' : 's'} de ${clean.caught} Pokémon` : 'Sin lockes ganados'} />
+                      <Highlight icon="🪦" color="#ef4444" label="Más trágico" value={tragic.deaths ? tragic.l.name : '—'}
+                        sub={tragic.deaths ? `${tragic.deaths} muertes · ${tragic.l.status === 'ganado' ? 'ganado' : 'perdido'}` : 'Nadie ha muerto'} />
+                    </div>
+                  );
+                }}
+              </PerTrainer>
+            </Section>
+
+            <Section title="Vidas que sobraron" icon="❤️" wide accent="#ec4899"
+              hint="Lockes terminados con vidas propias (Hardlocke, Randomlocke, Duallocke). Los Megalocke con serie no entran.">
+              <PerTrainer people={people}>
+                {(p) => {
+                  const ls = livesLeft(s.lockes.filter((l) => lockeOf(l, p.name)), s.pokemon, p.name);
+                  if (!ls.length) return <p className="muted chart-empty">Sin lockes con vidas terminados.</p>;
+                  const avg = ls.reduce((a, x) => a + x.left, 0) / ls.length;
+                  return (
+                    <>
+                      <Tile label="Promedio de vidas que sobraron" value={Math.round(avg * 10) / 10} accent="#ec4899" sub={`en ${ls.length} locke${ls.length === 1 ? '' : 's'}`} />
+                      <ul className="lives-list">
+                        {ls.map((x) => (
+                          <li key={x.l.id}>
+                            <span>{x.l.name}</span>
+                            <span className="hearts" aria-label={`${x.left} de ${x.start} vidas`}>
+                              {Array.from({ length: Math.min(x.start, 10) }, (_, i) => <i key={i} className={i < x.left ? 'on' : ''}>♥</i>)}
+                              {x.start > 10 && <small> {x.left}/{x.start}</small>}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    </>
+                  );
+                }}
+              </PerTrainer>
             </Section>
 
             <div className="highlight-row wide">
@@ -317,6 +531,77 @@ export default function Estadisticas() {
 
         {s && tab === 'pokemon' && (
           <div className="stats-grid">
+            <Section title="Asesino serial" icon="🗡️" wide accent="#ef4444"
+              hint="Quién lleva más kills, más MVP y más asistencias sumando todos sus lockes. Toca uno para ver su historia.">
+              <PerTrainer people={people}>
+                {(p) => {
+                  const ids = byIdentity(s.pokemon.filter((x) => low(x.trainer) === low(p.name)));
+                  const best = (f) => ids.map((g) => ({ ...g, v: g.rows.reduce((a, r) => a + (Number(r[f]) || 0), 0) }))
+                    .sort((a, b) => b.v - a.v)[0];
+                  const cards = [
+                    { f: 'kills', icon: '⚔️', label: 'Más kills', cls: 'red' },
+                    { f: 'mvps', icon: '⭐', label: 'Más MVP', cls: 'gold' },
+                    { f: 'assists', icon: '🤝', label: 'Jugador de equipo', cls: 'blue' },
+                  ].map((c) => ({ ...c, g: best(c.f) })).filter((c) => c.g && c.g.v > 0);
+                  if (!cards.length) return <p className="muted chart-empty">Sin stats todavía.</p>;
+                  return (
+                    <div className="killer-cards">
+                      {cards.map((c) => (
+                        <button key={c.f} type="button" className={`killer ${c.cls}`} onClick={() => pick(c.g.key)}>
+                          <span className="killer-tag">{c.icon} {c.label}</span>
+                          {c.g.image && <img src={imageSrc(c.g.image)} alt="" />}
+                          <strong>{c.g.nickname}</strong>
+                          <span className="killer-num"><CountUp value={c.g.v} /></span>
+                        </button>
+                      ))}
+                    </div>
+                  );
+                }}
+              </PerTrainer>
+            </Section>
+
+            <Section title="¿Cuándo mueren?" icon="⏳" wide accent="#f97316"
+              hint="Días entre el inicio del locke y la muerte de cada Pokémon.">
+              <PerTrainer people={people}>
+                {(p) => {
+                  const t = deathTiming(s.pokemon.filter((x) => low(x.trainer) === low(p.name)), s.lockesById);
+                  if (!t.known) return <p className="muted chart-empty">Sin muertes con fecha.</p>;
+                  return (
+                    <>
+                      <Tile label="En promedio mueren a los" value={Math.round(t.avg)} accent="#f97316" sub="días de empezar el locke" />
+                      <BarList max={Math.max(...t.counts.map((c) => c.value), 1)}
+                        items={t.counts.map((c) => ({ key: c.key, label: c.label, value: c.value, color: c.color }))} />
+                    </>
+                  );
+                }}
+              </PerTrainer>
+            </Section>
+
+            <Section title="Shinys" icon="✨" wide accent="#22d3ee" hint="Todos los shinys de bitácoras y del Hall de la Fama.">
+              <PerTrainer people={people}>
+                {(p) => {
+                  const list = [
+                    ...s.pokemon.filter((x) => x.shiny && low(x.trainer) === low(p.name)),
+                    ...s.champions.filter((x) => x.shiny && low(x.trainer) === low(p.name)),
+                  ];
+                  const seen = new Map();
+                  list.forEach((x) => { const k = `${identKey(x)}|${x.locke_id}`; if (!seen.has(k)) seen.set(k, x); });
+                  const uniq = [...seen.values()];
+                  return (
+                    <>
+                      <Tile label="Shinys" value={uniq.length} accent="#22d3ee"
+                        sub={`en ${new Set(uniq.map((x) => s.lockesById.get(x.locke_id)?.game).filter(Boolean)).size} juego(s)`} />
+                      <SpriteCards variant="small shiny" empty="Ningún shiny todavía."
+                        items={uniq.map((x) => ({
+                          key: `${x.id}-${x.locke_id}-${x.position ?? 'b'}`, label: x.nickname, image: x.image_url,
+                          sub: s.lockesById.get(x.locke_id)?.game || s.lockesById.get(x.locke_id)?.name || '',
+                          badge: '✨', badgeColor: '#0e7490', onClick: () => pick(identKey(x)),
+                        }))} />
+                    </>
+                  );
+                }}
+              </PerTrainer>
+            </Section>
             <Section title="El cementerio" icon="🪦" wide hint="Escribe un apodo o especie para ver cuántas veces ha muerto.">
               <div className="graveyard-top">
                 <Donut size={140} thickness={16} center={s.pokemon.length ? pct(alive / s.pokemon.length) : '—'} sub="sobreviven"
@@ -336,6 +621,7 @@ export default function Estadisticas() {
                   sub: `${cap(g.species)}${many ? ` · ${g.trainer}` : ''}`,
                   badge: `💀 ${g.deaths} de ${g.runs}`, badgeColor: g.deaths ? '#b91c1c' : '#15803d',
                   title: `${g.nickname} murió ${g.deaths} de ${g.runs} veces que se registró`,
+                  onClick: () => pick(g.key),
                 }))}
               />
             </Section>
@@ -417,11 +703,33 @@ export default function Estadisticas() {
               )}
             </Section>
 
+            <Section title="Naturalezas y habilidades de tus campeones" icon="🧬" wide accent="#a855f7"
+              hint="Las más comunes en el Hall de la Fama.">
+              <PerTrainer people={people}>
+                {(p) => {
+                  const ch = s.champions.filter((c) => low(c.trainer) === low(p.name));
+                  const top = (f) => [...countBy(ch, (c) => c[f])].sort((a, b) => b[1] - a[1]).slice(0, 5)
+                    .map(([label, value]) => ({ key: label, label, value }));
+                  const nat = top('nature');
+                  const abi = top('ability');
+                  if (!nat.length && !abi.length) return <p className="muted chart-empty">Sin campeones con naturaleza o habilidad.</p>;
+                  return (
+                    <div className="nat-cols">
+                      <div><p className="ring-card-title">🌿 Naturalezas</p>
+                        <BarList items={nat.map((x) => ({ ...x, color: '#a855f7' }))} empty="Sin naturalezas." /></div>
+                      <div><p className="ring-card-title">💫 Habilidades</p>
+                        <BarList items={abi.map((x) => ({ ...x, color: '#14b8a6' }))} empty="Sin habilidades." /></div>
+                    </div>
+                  );
+                }}
+              </PerTrainer>
+            </Section>
+
             <Section title="Campeones repetidos" icon="🎖️" wide hint="El mismo Pokémon (apodo y línea) en varios Hall de la Fama, o nº 1 de su equipo.">
               <SpriteCards
                 empty="Ningún Pokémon ha repetido Hall de la Fama todavía."
                 items={s.hallIds.map((h) => ({
-                  key: h.key, label: h.label, image: h.image, badge: `🏆 ×${h.value}`, badgeColor: '#a16207',
+                  key: h.key, label: h.label, image: h.image, badge: `🏆 ×${h.value}`, badgeColor: '#a16207', onClick: () => pick(h.key),
                   sub: `${h.species}${many ? ` · ${h.trainer}` : ''}${h.first ? ` · ${h.first}× nº 1` : ''}`,
                 }))}
               />
@@ -460,6 +768,19 @@ export default function Estadisticas() {
                         <Ring value={d.wins ? d.sweeps / d.wins : null} color="#22c55e" label="Ganadas 2-0" sub={`${d.sweeps} de ${d.wins}`} />
                       </div>
                     ))}
+                  </div>
+                  <div className="highlight-row">
+                    {s.duel.map((d) => {
+                      const st = profOf(d.name)?.duelStreak;
+                      const cb = s.battles.filter((b) => low(b.winner) === low(d.name) && isComeback(b)).length;
+                      return (
+                        <div key={d.name} className="duel-extra" style={{ '--c': colorOf(d.name) }}>
+                          <strong>{d.name}</strong>
+                          <span>{st ? `${st.won ? '🔥' : '🥶'} Racha de ${st.n} ${st.won ? (st.n === 1 ? 'victoria' : 'victorias') : (st.n === 1 ? 'derrota' : 'derrotas')}` : 'Sin combates'}</span>
+                          <span>🔄 {cb} remontada{cb === 1 ? '' : 's'} <small className="muted">(perdió la 1ª pelea y ganó)</small></span>
+                        </div>
+                      );
+                    })}
                   </div>
                   <div className="table-scroll">
                     <table className="stat-table">
@@ -500,7 +821,42 @@ export default function Estadisticas() {
             )}
           </div>
         )}
+        {s && tab === 'logros' && (
+          <div className="stats-grid">
+            <Section title="Logros" icon="🏅" wide accent="#eab308" hint="Medallas que se desbloquean con lo que van logrando en sus lockes.">
+              <PerTrainer people={people}>
+                {(p) => {
+                  const pr = profOf(p.name);
+                  if (!pr) return null;
+                  const list = ACHIEVEMENTS.map((a) => ({ ...a, v: a.get(pr) })).map((a) => ({ ...a, done: a.v >= a.goal }));
+                  const done = list.filter((a) => a.done).length;
+                  return (
+                    <>
+                      <div className="ach-count"><span><strong>{done}</strong> de {list.length} desbloqueados</span>
+                        <div className="ach-total"><span style={{ width: `${(done / list.length) * 100}%` }} /></div></div>
+                      <div className="ach-grid">
+                        {list.sort((a, b) => b.done - a.done).map((a) => (
+                          <div key={a.key} className={`ach ${a.done ? 'done' : ''}`} title={a.desc}>
+                            <span className="ach-icon">{a.done ? a.icon : '🔒'}</span>
+                            <strong>{a.name}</strong>
+                            <small>{a.desc}</small>
+                            {!a.done && (
+                              <span className="ach-bar"><span style={{ width: `${Math.min(100, (a.v / a.goal) * 100)}%` }} /></span>
+                            )}
+                            <small className="ach-num">{a.done ? '¡Logrado!' : `${Math.floor(a.v)} / ${a.goal}`}</small>
+                          </div>
+                        ))}
+                      </div>
+                    </>
+                  );
+                }}
+              </PerTrainer>
+            </Section>
+          </div>
+        )}
       </main>
+
+      {detail && data && <PokeDetail ident={detail} data={data} onClose={() => setDetail(null)} />}
     </>
   );
 }
