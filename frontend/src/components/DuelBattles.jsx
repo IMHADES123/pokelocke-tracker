@@ -5,7 +5,7 @@ import { useConfirm } from './ConfirmDialog';
 import { isMine } from '../session';
 import { useTrainers, shownName } from './OwnerFilter';
 import TrainerAvatar from './TrainerAvatar';
-import { spriteUrl } from '../trainerSprites';
+import { characterUrl } from '../trainerSprites';
 import './DuelBattles.css';
 
 const LAST = 5; // combates en la racha "Últimos"
@@ -214,7 +214,7 @@ export default function DuelBattles({ lockeId }) {
   const side = (t, right) => {
     const r = table.find((x) => x.name === t);
     const prof = profileOf(t);
-    const sprite = spriteUrl(prof?.avatar_sprite);
+    const sprite = api.imageSrc(characterUrl(prof));
     return (
       <div className={`db-side ${right ? 'right' : ''}`} style={{ '--c': colorOf(t) }}>
         <TrainerAvatar name={t} className="db-av" color="#0b1220"
