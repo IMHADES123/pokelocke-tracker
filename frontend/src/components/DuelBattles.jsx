@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import * as api from '../api';
 import Modal from './Modal';
+import { useConfirm } from './ConfirmDialog';
 import { isMine } from '../session';
 
 const LAST = 5; // combates en la racha "Últimos"
@@ -126,6 +127,7 @@ function BattleForm({ trainers, initial, onSave, onCancel, onDelete }) {
 export default function DuelBattles({ lockeId }) {
   const [data, setData] = useState(null);
   const [modal, setModal] = useState(null); // { data: null | combate }
+  const [confirmUi, ask] = useConfirm();
   const [error, setError] = useState('');
 
   const load = () =>
@@ -152,7 +154,16 @@ export default function DuelBattles({ lockeId }) {
   };
 
   const remove = async () => {
-    if (!window.confirm('¿Eliminar este combate?')) return;
+    const b = modal.data;
+    const lose = trainers.find((t) => t.toLowerCase() !== b.winner.toLowerCase());
+    const ok = await ask({
+      title: '¿Eliminar este combate?',
+      subtitle: `Ganó ${b.winner} 2-${b.loser_rounds}${lose ? ` contra ${lose}` : ''}`,
+      note: <><b>Cambia el marcador:</b> la tabla y la racha se recalculan sin este combate.</>,
+      noteTone: 'warn',
+      confirmLabel: 'Eliminar',
+    });
+    if (!ok) return;
     try {
       await api.deleteBattle(lockeId, modal.data.id);
       setModal(null);
@@ -277,6 +288,7 @@ export default function DuelBattles({ lockeId }) {
           />
         </Modal>
       )}
+      {confirmUi}
     </section>
   );
 }

@@ -13,6 +13,8 @@ import OwnerFilter, { passes, useTrainers } from '../components/OwnerFilter';
 import TeamStrip from '../components/TeamStrip';
 import ActionMenu from '../components/ActionMenu';
 import BallMeter from '../components/BallMeter';
+import { useConfirm } from '../components/ConfirmDialog';
+import FateScene from '../components/FateScene';
 import { isMine, myName } from '../session';
 import useOnSync from '../useOnSync';
 import useFocusPokemon from '../useFocusPokemon';
@@ -39,6 +41,8 @@ export default function Bitacoras() {
   const [details, setDetails] = useState({}); // id → bitácora con sus Pokémon (para ver el equipo en la tarjeta)
   const [battles, setBattles] = useState({}); // locke_id → combates (Duallocke)
   const trainers = useTrainers();
+  const [confirmUi, ask] = useConfirm();
+  const [fate, setFate] = useState(null); // { kind: 'death' | 'revive', pokemon } mientras se ve la escena
 
   const fail = (e) => setError(e.message);
   const keep = (log) => setDetails((d) => ({ ...d, [log.id]: log }));
@@ -96,7 +100,22 @@ export default function Bitacoras() {
   };
 
   const removeLog = async (l) => {
-    if (!window.confirm(`¿Eliminar la bitácora "${l.name}" con todos sus Pokémon?`)) return;
+    const pk = details[l.id]?.pokemon || (openLog?.id === l.id ? openLog.pokemon : null);
+    const ok = await ask({
+      title: '¿Eliminar esta bitácora?',
+      subtitle: `${l.locke_name || l.name} · ${l.trainer}`,
+      intro: 'Esto borra para siempre:',
+      facts: pk ? [
+        { value: pk.length, label: 'Pokémon' },
+        { value: pk.reduce((a, p) => a + (p.kills || 0), 0), label: 'kills' },
+        { value: pk.filter((p) => p.is_dead).length, label: 'muertos' },
+      ] : null,
+      team: pk ? teamOf(pk) : null,
+      note: <><b>Ojo con las Leyendas:</b> los puntos que estos Pokémon ganaron aquí se restan de sus leyendas.</>,
+      noteTone: 'warn',
+      confirmLabel: 'Eliminar',
+    });
+    if (!ok) return;
     try {
       await api.deleteScoreLog(l.id);
       if (openLog?.id === l.id) setOpenLog(null);
@@ -109,7 +128,16 @@ export default function Bitacoras() {
     const msg = status === 'ganado'
       ? `¿Marcar "${l.locke_name}" como GANADO? La bitácora pasará al Historial.${both}`
       : `¿Marcar "${l.locke_name}" como PERDIDO? La bitácora pasará al Historial.${both}`;
-    if (!window.confirm(msg)) return;
+    const won = status === 'ganado';
+    const ok = await ask({
+      tone: won ? 'win' : 'danger',
+      icon: won ? '🏆' : '💀',
+      title: won ? `¿${l.locke_name} se ganó?` : `¿${l.locke_name} se perdió?`,
+      subtitle: `${l.game || ''}${l.game ? ' · ' : ''}${l.trainer}${l.trainer2 ? ` y ${l.trainer2}` : ''}`,
+      intro: msg,
+      confirmLabel: won ? '🏆 ¡Se ganó!' : '💀 Se perdió',
+    });
+    if (!ok) return;
     try {
       await api.setLockeStatus(l.locke_id, status);
       if (openLog?.id === l.id) setOpenLog(null);
@@ -137,8 +165,30 @@ export default function Bitacoras() {
       .catch((e) => { merge(p); fail(e); });
   };
 
-  const setDead = (p, dead) => {
-    if (dead && !window.confirm(`¿Confirmas que ${p.nickname} murió?`)) return;
+  // Murió / Revivir: confirma con su ficha y las vidas, luego Giratina se lo lleva o Ho-Oh lo revive
+  const setDead = async (p, dead) => {
+    const series = logs.find((l) => l.id === openLog?.id)?.series;
+    const lives = series ? (
+      <b>{series.name}: {series.lives} → {series.lives + (dead ? -1 : 1)}</b>
+    ) : null;
+    const where = `${openLog?.locke_name || openLog?.name || ''} · bitácora de ${openLog?.trainer || ''}`;
+    const ok = await ask(dead ? {
+      tone: 'death',
+      title: `¿${p.nickname} cayó en combate?`,
+      subtitle: where,
+      pokemon: p,
+      note: <>{lives}{lives && <br />}Se queda en el cementerio y ya no suma kills ni MVP. Si fue un error, lo regresas con <b>💚 Revivir</b>.</>,
+      confirmLabel: '💀 Sí, murió',
+    } : {
+      tone: 'revive',
+      title: `¿Revivir a ${p.nickname}?`,
+      subtitle: where,
+      pokemon: p,
+      note: <>{lives}{lives && <br />}Sale del cementerio, regresa al equipo y vuelve a sumar puntos.</>,
+      confirmLabel: '💚 Revivir',
+    });
+    if (!ok) return;
+    setFate({ kind: dead ? 'death' : 'revive', pokemon: p });
     api.setScoreDead(p.id, dead).then(merge).then(loadLogs).catch(fail);
   };
 
@@ -167,7 +217,14 @@ export default function Bitacoras() {
 
   const removePokemon = async () => {
     const p = pokeModal.data;
-    if (!window.confirm(`¿Eliminar a ${p.nickname} definitivamente?`)) return;
+    const ok = await ask({
+      title: `¿Eliminar a ${p.nickname}?`,
+      subtitle: 'Se borra de la bitácora para siempre',
+      pokemon: p,
+      note: <><b>No es lo mismo que morir:</b> no queda en el cementerio y sus puntos se restan de su leyenda. Si murió, mejor usa <b>💀 Murió</b>.</>,
+      confirmLabel: 'Eliminar',
+    });
+    if (!ok) return;
     try {
       await api.deleteScorePokemon(p.id);
       setPokeModal(null);
@@ -454,6 +511,9 @@ export default function Bitacoras() {
           />
         </Modal>
       )}
+
+      {confirmUi}
+      {fate && <FateScene kind={fate.kind} pokemon={fate.pokemon} onDone={() => setFate(null)} />}
 
       {evolveModal && (
         <Modal title="Evolucionar" onClose={() => setEvolveModal(null)}>

@@ -71,12 +71,13 @@ export default function ScoreCard({ p, onStat, onEdit, onDead, onEvolve, readOnl
 
   return (
     <article id={`poke-${p.id}`}
-      style={{ '--glow': `${glow}55` }}
-      className={`card score-card ${p.is_dead ? 'dead' : ''} ${highlight ? 'highlight' : ''}`}>
+      style={{ '--glow': `${glow}55`, '--tc': p.type1_color || '#3a3a48' }}
+      className={`card score-card typed ${p.shiny ? 'shiny' : ''} ${p.is_dead ? 'dead' : ''} ${highlight ? 'highlight' : ''}`}>
       <div className="score-head">
         <div className="score-sprite">
           {p.image_url && <ZoomImage src={p.image_url} alt={p.species} caption={`${p.nickname} (${p.species})`} loading="lazy" />}
           {p.is_dead && <span className="dead-skull" title="Murió" aria-label="Murió">💀</span>}
+          {p.shiny && !p.is_dead && <span className="slot-star" aria-label="Shiny">✦</span>}
         </div>
         <div className="score-info">
           <h3>

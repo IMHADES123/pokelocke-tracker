@@ -12,7 +12,7 @@ import {
   trainerProfile, VERSUS, timeline, deathTiming, lockeDeathList, livesLeft, ACHIEVEMENTS, ACH_CATS, isComeback,
 } from '../stats';
 
-const FALLBACK = ['#e53935', '#3b82f6', '#a855f7', '#14b8a6'];
+const FALLBACK = ['#38bdf8', '#3b82f6', '#a855f7', '#14b8a6'];
 const CLOUD = ['#f472b6', '#a78bfa', '#60a5fa', '#34d399', '#fbbf24', '#fb7185'];
 const statusLegend = Object.values(STATUS).map((s) => ({ label: s.label, color: s.color }));
 
@@ -629,7 +629,7 @@ export default function Estadisticas() {
             </Section>
 
             <Section title="Mejores actuaciones" icon="⚡" wide hint="Score más alto en un solo locke (kills + asistencias × 0.5 + MVP × 3).">
-              <Podium items={top.slice(0, 3)} unit="pts" color="#f59e0b" />
+              <Podium items={top.slice(0, 3)} unit="pts" />
               {top.length > 3 && <BarList max={top[0].value} items={top.slice(3).map((t) => ({ ...t, color: '#f59e0b' }))} />}
             </Section>
 
@@ -691,9 +691,9 @@ export default function Estadisticas() {
                   );
                 })}
               </div>
-              <Podium items={legendRank.slice(0, 3)} unit="lockes" color="#e53935" empty="Sin leyendas todavía." />
+              <Podium items={legendRank.slice(0, 3)} unit="lockes" empty="Sin leyendas todavía." />
               {legendRank.length > 3 && (
-                <BarList max={legendRank[0].value} items={legendRank.slice(3).map((l) => ({ ...l, color: '#e53935', display: `${l.value} lockes` }))} />
+                <BarList max={legendRank[0].value} items={legendRank.slice(3).map((l) => ({ ...l, color: '#f59e0b', display: `${l.value} lockes` }))} />
               )}
             </Section>
 

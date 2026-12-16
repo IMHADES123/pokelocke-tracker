@@ -164,7 +164,9 @@ export function Ring({ value, color = 'var(--red)', size = 84, thickness = 9, la
 }
 
 // Podio de los 3 primeros: [{key, label, image, value, sub}]
-export function Podium({ items, unit = '', empty = 'Sin datos todavía.', color = '#eab308' }) {
+// Cada escalón toma el color de su medalla (plata, oro, bronce) salvo que se pida otro color
+const MEDAL_COLOR = ['#cbd5e1', '#facc15', '#d97706'];
+export function Podium({ items, unit = '', empty = 'Sin datos todavía.', color }) {
   if (!items.length) return <p className="muted chart-empty">{empty}</p>;
   const order = [items[1], items[0], items[2]]; // 2º, 1º, 3º
   const medal = ['🥈', '🥇', '🥉'];
@@ -177,7 +179,7 @@ export function Podium({ items, unit = '', empty = 'Sin datos todavía.', color 
           </div>
           <strong className="podium-name">{it.label}</strong>
           {it.sub && <span className="podium-sub">{it.sub}</span>}
-          <div className="podium-step" style={{ '--c': color }}>
+          <div className="podium-step" style={{ '--c': color || MEDAL_COLOR[i] }}>
             <span className="podium-medal">{medal[i]}</span>
             <strong>{it.display ?? it.value}</strong>
             {unit && <small>{unit}</small>}

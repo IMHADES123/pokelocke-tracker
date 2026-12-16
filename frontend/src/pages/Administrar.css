@@ -91,10 +91,16 @@ button.ad-tile:hover { transform: translateY(-2px); }
 .ad-team { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .ad-team .owner-avatar { width: 26px; height: 26px; font-size: 12px; flex: none; }
 .ad-sprites { display: flex; gap: 4px; flex-wrap: wrap; }
-.ad-sprites img, .ad-slot {
-  width: 40px; height: 40px; border-radius: 50%; background: #ffffff0a; border: 1px solid var(--border); object-fit: contain;
+.ad-ball, .ad-slot {
+  position: relative; width: 40px; height: 40px; border-radius: 50%; background: #ffffff0a; border: 1px solid var(--border);
 }
-.ad-sprites img.shiny { border-color: #facc15; box-shadow: 0 0 10px #facc1566; }
+/* Círculo con el color del tipo principal; shiny con borde dorado y estrellita */
+.ad-ball {
+  display: grid; place-items: center; border: 2px solid var(--tc);
+  background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--tc) 45%, transparent), color-mix(in srgb, var(--tc) 10%, transparent) 72%), #15151c;
+}
+.ad-ball img { width: 86%; height: 86%; object-fit: contain; }
+.ad-ball.shiny { border-color: #facc15; box-shadow: 0 0 0 2px var(--tc), 0 0 10px #facc15aa; }
 .ad-slot { display: grid; place-items: center; position: relative; opacity: .55; }
 .ad-slot:not(.skull)::after {
   content: ''; width: 16px; height: 16px; border-radius: 50%; border: 2px solid #111;
@@ -175,7 +181,7 @@ button.ad-tile:hover { transform: translateY(-2px); }
   .ad-actions { flex-wrap: nowrap; justify-content: stretch; }
   .ad-actions .act-btn { flex: 1; padding: 10px 8px; }
   .ad-sprites { flex-wrap: nowrap; gap: 3px; }
-  .ad-sprites img, .ad-slot { width: 34px; height: 34px; }
+  .ad-ball, .ad-slot { width: 34px; height: 34px; }
   .ad-panel { padding: 14px 12px; }
   .ad-slots { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .ad-champ, .ad-empty { min-height: 170px; }

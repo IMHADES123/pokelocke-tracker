@@ -32,6 +32,8 @@ frontend/  React 19 + Vite 8 + React Router 7 (ESM). Lint: oxlint. Despliegue: V
   src/data/guia.json      Índice de la Guía Pokémon (generado con scripts/build-guide-data.mjs desde los CSV de PokéAPI)
   src/guia.js             Guía: carga el índice, búsqueda en inglés/español/latino, movimientos por juego (PokéAPI)
   src/components/*.jsx    Formularios (FormParts.jsx), tarjetas, modal (Modal.css), navbar
+  src/components/ConfirmDialog.jsx  Ventana de confirmación propia (useConfirm → ask({...}) devuelve promesa); reemplaza window.confirm
+  src/components/FateScene.jsx  Escenas a pantalla completa: Giratina se lleva al que muere, Ho-Oh revive
   src/components/ZoomImage.jsx  Imagen que se ve en grande al tocarla (Leyendas, bitácora, Hall de la Fama, Administrar)
 database/  SQL sueltos que se aplican a mano, en este orden:
   schema.sql → seed.sql → scores.sql → legends.sql → legends_v2.sql → trainers_v3.sql
@@ -39,6 +41,7 @@ database/  SQL sueltos que se aplican a mano, en este orden:
   → unique_keys_v7.sql → champion_position_v8.sql
   → lives_mode_v9.sql → trainers_v10.sql → duel_battles_v11.sql
   → duel_rounds_v12.sql → female_images_v13.sql → legend_images_v14.sql
+  → trainer_colors_v15.sql
 ```
 
 Comandos: `cd backend && npm run dev` (nodemon, puerto 4000) · `cd frontend && npm run dev` · `npm run lint`.
@@ -327,7 +330,11 @@ y para eso necesita la `ACCESS_KEY` del servidor (si está definida). Un 401 en 
   máximo 6 campeones por entrenador, campeón solo se borra dentro de su locke.
 - Campos de stats en SQL dinámico solo desde lista blanca (`STAT_FIELDS`).
 - Frontend: estado local con useState, sin librería de estado; páginas cargan con `api.*` y muestran `error`.
-- Confirmaciones destructivas con `window.confirm`.
+- Confirmaciones (muerte, revivir, borrar, cerrar locke) con `useConfirm` (`ConfirmDialog.jsx`): encabezado de color por
+  `tone`, ficha del Pokémon, datos de lo que se pierde y nota. Solo "cambios sin guardar" del Modal y la barra offline siguen con `window.confirm`.
+- Burbujas del equipo (`TeamStrip`, mini equipo de Administrar) y tarjetas de bitácora (`ScoreCard`): círculo/borde con el color
+  del tipo principal (`--tc`); shiny con borde dorado, brillo y estrellita ✦ (`.slot-star`).
+- Colores de entrenador (`trainer_colors_v15.sql`): Hades azul celeste #38bdf8, Kore rosa #f472b6.
 
 ## Pendientes conocidos (ver plan de mejora)
 

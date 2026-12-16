@@ -799,8 +799,8 @@ a.btn-add { text-decoration: none; display: inline-block; }
   display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap;
   padding: 24px; margin-bottom: 18px; border-radius: 20px; border: 1px solid var(--border);
   background:
-    radial-gradient(circle at 0% 0%, #e5393533, transparent 55%),
-    radial-gradient(circle at 100% 100%, #ff5fa222, transparent 50%), var(--panel);
+    radial-gradient(circle at 0% 0%, #38bdf833, transparent 55%),
+    radial-gradient(circle at 100% 100%, #f472b622, transparent 50%), var(--panel);
 }
 .stats-hero h2 { margin: 0 0 4px; font-size: 28px; }
 .stats-tabs { display: flex; gap: 8px; margin-bottom: 20px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
@@ -896,14 +896,15 @@ a.btn-add { text-decoration: none; display: inline-block; }
 .podium-sub { font-size: 11px; color: var(--muted); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .podium-step {
   width: 100%; margin-top: 8px; border-radius: 12px 12px 4px 4px; padding: 10px 4px;
-  display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
   background: linear-gradient(180deg, color-mix(in srgb, var(--c) 45%, transparent), color-mix(in srgb, var(--c) 8%, transparent));
   border: 1px solid color-mix(in srgb, var(--c) 45%, transparent);
 }
-.podium-spot.p0 .podium-step { height: 92px; }
-.podium-spot.p1 .podium-step { height: 120px; }
-.podium-spot.p2 .podium-step { height: 80px; }
-.podium-medal { font-size: 24px; }
+/* min-height: la caja crece si su contenido no cabe (antes el 3.º se salía) */
+.podium-spot.p0 .podium-step { min-height: 104px; }
+.podium-spot.p1 .podium-step { min-height: 132px; }
+.podium-spot.p2 .podium-step { min-height: 92px; }
+.podium-medal { font-size: 24px; line-height: 1; }
 .podium-step strong { font-size: 20px; }
 .podium-step small { font-size: 11px; color: var(--muted); }
 
@@ -1121,10 +1122,20 @@ a.btn-add { text-decoration: none; display: inline-block; }
 .team-owner { font-size: 12px; color: #a9a9b8; min-width: 40px; text-align: right; }
 .team-strip { display: flex; padding-left: 10px; }
 .team-slot {
-  width: 54px; height: 54px; margin-left: -10px; border-radius: 50%; flex: none;
-  background: var(--bg); border: 2px solid #f5c54288; display: flex; align-items: center; justify-content: center;
+  position: relative; width: 54px; height: 54px; margin-left: -10px; border-radius: 50%; flex: none;
+  background: var(--bg); border: 2px solid #3a3a48; display: flex; align-items: center; justify-content: center;
 }
-.hall-card:not(.won) .team-slot { border-color: #3a3a48; }
+/* Burbuja con el color del tipo principal (--tc); shiny: borde dorado, brillo y estrellita */
+.team-slot.typed {
+  border: 2.5px solid var(--tc);
+  background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--tc) 45%, transparent), color-mix(in srgb, var(--tc) 10%, transparent) 72%), #15151c;
+}
+.team-slot.shiny { z-index: 1; border-color: #facc15; box-shadow: 0 0 0 2px var(--tc), 0 0 14px #facc15aa; }
+.slot-star {
+  position: absolute; top: -4px; right: -4px; width: 17px; height: 17px; border-radius: 50%; z-index: 2;
+  background: #facc15; color: #3b2a00; font-size: 11px; font-weight: 900; display: grid; place-items: center;
+  box-shadow: 0 0 8px #facc15aa;
+}
 .team-slot img { width: 46px; height: 46px; object-fit: contain; }
 .team-slot.slot-empty { border: 2px dashed #3a3a48; }
 .mini-ball { width: 20px; height: 20px; border-radius: 50%; background: linear-gradient(#3a3a48 45%, var(--bg) 45% 58%, #3a3a48 58%); }
@@ -1248,8 +1259,7 @@ a.btn-add { text-decoration: none; display: inline-block; }
 .log-card-head { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 20px 24px; flex-wrap: wrap; }
 .log-card .hall-card-title h2 { font-size: 25px; }
 .log-actions { display: flex; align-items: center; gap: 10px; }
-.log-card .team-slot { border-color: #3a3a48; }
-.team-slot.dead { border-color: #ef444466; }
+.team-slot.typed.dead { border-color: #55556a; background: #1c1c24; }
 .team-slot.dead img { filter: grayscale(1); opacity: .45; }
 .team-more {
   margin-left: 6px; align-self: center; padding: 0 10px; height: 30px; border-radius: 999px;
@@ -1369,6 +1379,21 @@ a.btn-add { text-decoration: none; display: inline-block; }
   background: radial-gradient(circle, var(--glow), transparent 70%);
 }
 .score-sprite img { width: 70px; height: 70px; object-fit: contain; }
+/* Borde y tinte con el color del tipo principal (--tc); shiny con borde dorado */
+.score-card.typed {
+  border: 2px solid var(--tc);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--tc) 18%, #181820), #181820 120px);
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--tc) 14%, transparent);
+}
+.score-card.typed.shiny { border-color: #facc15; box-shadow: 0 0 0 1px color-mix(in srgb, var(--tc) 50%, transparent), 0 0 22px #facc1544; }
+.score-card.typed.dead { border-color: #3a3a48; background: #181820; box-shadow: none; }
+.score-card.typed .score-sprite {
+  position: relative; border-radius: 50%; border: 2.5px solid var(--tc);
+  background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--tc) 45%, transparent), color-mix(in srgb, var(--tc) 10%, transparent) 72%), #15151c;
+}
+.score-card.typed.shiny .score-sprite { border-color: #facc15; box-shadow: 0 0 0 2px var(--tc), 0 0 14px #facc15aa; }
+.score-card.typed.dead .score-sprite { border-color: #55556a; background: #1c1c24; }
+.score-card.typed .score-sprite img { width: 62px; height: 62px; }
 .score-info { flex: 1; min-width: 0; }
 .score-info h3 { font-family: var(--heading); font-size: 20px; font-weight: 600; }
 .score-info p { font-size: 13px; }
