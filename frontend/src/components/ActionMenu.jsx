@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 
-// Botón "⋯" con un menú de acciones. items: [{ label, onClick, tone: 'good' | 'bad' | 'muted', divider }]
-export default function ActionMenu({ items, label = 'Más acciones' }) {
+// Botón "⋯" con un menú de acciones.
+// items: [{ label, onClick, tone: 'good' | 'bad' | 'muted', divider, icon, desc }]
+// title / subtitle: encabezado opcional del menú (p. ej. nombre del locke y su estado)
+export default function ActionMenu({ items, label = 'Más acciones', title, subtitle }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
 
@@ -35,16 +37,30 @@ export default function ActionMenu({ items, label = 'Más acciones' }) {
       </button>
       {open && (
         <div className="action-list" role="menu">
+          {title && (
+            <div className="action-head">
+              <strong>{title}</strong>
+              {subtitle && <span>{subtitle}</span>}
+            </div>
+          )}
           {visible.map((it) => (
             <div key={it.label}>
               {it.divider && <div className="action-divider" />}
               <button
                 type="button"
                 role="menuitem"
-                className={`action-item ${it.tone || ''}`}
+                className={`action-item ${it.tone || ''}${it.icon ? ' rich' : ''}`}
                 onClick={() => { setOpen(false); it.onClick(); }}
               >
-                {it.label}
+                {it.icon ? (
+                  <>
+                    <span className="action-icon" aria-hidden="true">{it.icon}</span>
+                    <span className="action-text">
+                      <span className="action-label">{it.label}</span>
+                      {it.desc && <span className="action-desc">{it.desc}</span>}
+                    </span>
+                  </>
+                ) : it.label}
               </button>
             </div>
           ))}

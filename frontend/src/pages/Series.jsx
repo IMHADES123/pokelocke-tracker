@@ -307,7 +307,7 @@ function SeriesCard({ s, color, onEdit, onRemove, onAdd }) {
         <div className="sr-actions">
           <button className="act-btn edit" onClick={onEdit}>✏️ Editar</button>
           <button className="act-btn revive" onClick={onAdd}>➕ Agregar locke</button>
-          <ActionMenu items={[{ label: 'Eliminar serie', tone: 'bad', onClick: onRemove }]} />
+          <ActionMenu items={[{ label: 'Eliminar serie', icon: '🗑️', desc: 'Sus lockes quedan sin serie', tone: 'bad', onClick: onRemove }]} />
         </div>
       )}
     </article>

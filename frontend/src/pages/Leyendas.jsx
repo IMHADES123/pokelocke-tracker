@@ -12,6 +12,8 @@ import { isMine } from '../session';
 import useOnSync from '../useOnSync';
 import ZoomImage from '../components/ZoomImage';
 import { TIERS, tierOf, tierRange } from '../rarity';
+import TypeBadge from '../components/TypeBadge';
+import { lockeTypeColor } from '../logUtils';
 
 const GENDER = {
   M: { symbol: '♂', color: '#4aa3ff' },
@@ -67,43 +69,78 @@ function PodiumCard({ l, place, selected, onSelect, trColor }) {
   );
 }
 
-// Carta de las demás leyendas
+// Color del tipo principal de la leyenda (para su carta y su panel)
+const typeColor = (l) => l.type1_color || '#64748b';
+
+// Carta de las demás leyendas: fondo y borde del tipo del Pokémon; el rango va en la pastilla
 function LegendTile({ l, rank, selected, onSelect, trColor }) {
   const t = tierOf(l.total);
   return (
     <button type="button" className="lg-tile-btn" onClick={onSelect} aria-pressed={selected}>
-      <div className={`lg-frame tier-${t.index}${selected ? ' sel' : ''}`}>
-        <div className="lg-tile">
+      <div className={`lg-tcard${selected ? ' sel' : ''}`} style={{ '--pc': typeColor(l) }}>
+        <div className="lg-tcard-top">
           <span className="lg-rank">#{rank}</span>
-          <Art l={l} />
-          <div className="lg-tile-info">
-            <Name l={l} className="lg-tile-name" />
-            <span className="lg-sub">{l.species[0] || cap(l.evo_line)} · <span style={{ color: trColor }}>{l.trainer}</span></span>
-            <span className="lg-bar"><span style={{ width: `${t.pct}%` }} /></span>
-          </div>
-          <div className="lg-tile-pts">
-            <span className="lg-points">{l.total}<small> pts</small></span>
-            <span className="lg-tier-tag">{t.icon} {t.name}</span>
-          </div>
+          <span className={`lg-tier-tag tier-${t.index}`}>{t.icon} {t.name}</span>
+        </div>
+        <Art l={l} />
+        <div className="lg-tile-info">
+          <Name l={l} className="lg-tile-name" />
+          <span className="lg-sub">{l.species[0] || cap(l.evo_line)} · <span style={{ color: trColor }}>{l.trainer}</span></span>
+          <span className={`lg-bar tier-${t.index}`}><span style={{ width: `${t.pct}%` }} /></span>
+        </div>
+        <div className="lg-tcard-foot">
+          <span className="lg-points">{l.total}<small> pts</small></span>
+          {l.type1 && <TypeBadge name={l.type1} color={l.type1_color} solid />}
         </div>
       </div>
     </button>
   );
 }
 
-// Panel con las hazañas de la leyenda elegida
+// Una hazaña: ícono y franja del color de su tipo de locke (dorado si fue campeón)
+function Feat({ to, icon, color, chip, title, sub, dim }) {
+  const body = (
+    <>
+      <span className="lg-feat-icon" aria-hidden="true">{icon}</span>
+      <span className="lg-feat-text">
+        <strong>{title}</strong>
+        <span>{sub}</span>
+      </span>
+      {chip && <span className="lg-feat-chip" style={{ '--lc': chip.color }}>{chip.name}</span>}
+    </>
+  );
+  const cls = `lg-feat${dim ? ' dim' : ''}`;
+  return (
+    <li>
+      {to
+        ? <Link to={to} className={cls} style={{ '--fc': color }}>{body}</Link>
+        : <div className={cls} style={{ '--fc': color }}>{body}</div>}
+    </li>
+  );
+}
+
+// Panel con las hazañas de la leyenda elegida (colores de su tipo)
 function LegendPanel({ l, rank, trColor, onEdit, onDelete, onCustomize }) {
   const t = tierOf(l.total);
   const wins = l.halls.filter((h) => h.locke_status === 'ganado').length;
   const mine = isMine(l.trainer);
+  const chipOf = (name) => (name ? { name, color: lockeTypeColor(name) } : null);
   return (
-    <section className={`lg-panel tier-${t.index}`} aria-label={`Hazañas de ${l.nickname}`}>
-      <div className="lg-frame lg-panel-art">
-        <div><Art l={l} zoom /></div>
+    <section
+      className={`lg-panel typed tier-${t.index}`}
+      style={{ '--pc': typeColor(l) }}
+      aria-label={`Hazañas de ${l.nickname}`}
+    >
+      <div className="lg-panel-art">
+        <Art l={l} zoom />
       </div>
 
       <div className="lg-panel-main">
-        <span className="lg-tier-tag big">{t.icon} {t.name} · #{rank}</span>
+        <div className="lg-panel-tags">
+          <span className="lg-tier-tag big">{t.icon} {t.name} · #{rank}</span>
+          {l.type1 && <TypeBadge name={l.type1} color={l.type1_color} solid />}
+          {l.type2 && <TypeBadge name={l.type2} color={l.type2_color} solid />}
+        </div>
         <Name l={l} as="h2" className="lg-panel-name" />
         <p className="lg-sub">
           Línea de {cap(l.evo_line)}{l.species.length ? ` (${l.species.join(', ')})` : ''} · de{' '}
@@ -143,7 +180,7 @@ function LegendPanel({ l, rank, trColor, onEdit, onDelete, onCustomize }) {
             <button type="button" className="lg-btn blue" onClick={() => onEdit(l)}>
               ✏️ {l.auto ? 'Añadir extras' : 'Editar / extras'}
             </button>
-            <ActionMenu items={[!l.auto && { label: 'Restablecer', tone: 'bad', onClick: () => onDelete(l) }]} />
+            <ActionMenu items={[!l.auto && { label: 'Restablecer', icon: '♻️', desc: 'Quita la ficha manual y los extras', tone: 'bad', onClick: () => onDelete(l) }]} />
           </div>
         )}
       </div>
@@ -151,31 +188,32 @@ function LegendPanel({ l, rank, trColor, onEdit, onDelete, onCustomize }) {
       <div className="lg-feats">
         <h3>Hazañas</h3>
         {l.runs.length === 0 && l.halls.length === 0 && <p className="muted">Todavía ninguna.</p>}
-        <ol className="lg-timeline">
+        <ol className="lg-feat-list">
           {l.halls.map((h) => {
             const won = h.locke_status === 'ganado';
             return (
-              <li key={`h${h.id}`} className={won ? 'gold' : 'muted-item'}>
-                <span className="lg-dot" aria-hidden="true">🏆</span>
-                <div>
-                  <strong>{h.locke_name}</strong>
-                  <span>
-                    Campeón #{h.pos} · {h.species}
-                    {won ? ` · +${h.points}` : ' · locke sin ganar (+0)'}{h.shiny ? ' ✨' : ''}
-                  </span>
-                </div>
-              </li>
+              <Feat
+                key={`h${h.id}`}
+                icon="🏆"
+                color="#eab308"
+                dim={!won}
+                chip={chipOf(h.locke_type)}
+                title={h.locke_name}
+                sub={`Campeón #${h.pos} · ${h.species}${won ? ` · +${h.points}` : ' · locke sin ganar (+0)'}${h.shiny ? ' ✨' : ''}`}
+              />
             );
           })}
           {l.runs.map((r) => (
-            <li key={`r${r.id}`} className={r.shiny ? 'cyan' : 'blue'}>
-              <span className="lg-dot" aria-hidden="true">{r.shiny ? '✨' : '📖'}</span>
-              {/* Lleva a la bitácora (o al Historial si el locke ya terminó) con el Pokémon resaltado */}
-              <Link to={`/${r.locke_status === 'en_curso' ? 'bitacoras' : 'historial'}?log=${r.log_id}&p=${r.id}`}>
-                <strong>{r.log_name}</strong>
-                <span>Bitácora · {r.species} · {r.score} de score{r.shiny ? ' · shiny' : ''}</span>
-              </Link>
-            </li>
+            // Lleva a la bitácora (o al Historial si el locke ya terminó) con el Pokémon resaltado
+            <Feat
+              key={`r${r.id}`}
+              to={`/${r.locke_status === 'en_curso' ? 'bitacoras' : 'historial'}?log=${r.log_id}&p=${r.id}`}
+              icon={r.shiny ? '✨' : '📖'}
+              color={r.shiny ? '#06b6d4' : r.locke_type ? lockeTypeColor(r.locke_type) : '#3b82f6'}
+              chip={chipOf(r.locke_type)}
+              title={r.log_name}
+              sub={`Bitácora · ${r.species} · ${r.score} de score${r.shiny ? ' · shiny' : ''}`}
+            />
           ))}
         </ol>
       </div>

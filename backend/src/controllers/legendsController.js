@@ -13,17 +13,25 @@ exports.getLegends = async (req, res) => {
     pool.query(`
       SELECT p.id, p.nickname, p.species, p.evo_line, p.gender, p.image_url, p.shiny,
              (p.kills + p.assists * 0.5 + p.mvps * 3)::float AS score,
-             s.name AS log_name, s.id AS log_id, s.locke_id, s.trainer, l.status AS locke_status
+             s.name AS log_name, s.id AS log_id, s.locke_id, s.trainer, l.status AS locke_status,
+             lt.name AS locke_type, t1.name AS type1, t1.color AS type1_color, t2.name AS type2, t2.color AS type2_color
       FROM score_pokemon p
       JOIN score_logs s ON s.id = p.log_id
       JOIN lockes l ON l.id = s.locke_id
+      LEFT JOIN locke_types lt ON lt.id = l.locke_type_id
+      LEFT JOIN pokemon_types t1 ON t1.id = p.type1_id
+      LEFT JOIN pokemon_types t2 ON t2.id = p.type2_id
       ORDER BY p.id`),
     pool.query(`
       SELECT c.id, c.nickname, c.species, c.evo_line, c.gender, c.image_url, c.shiny, c.locke_id,
-             l.name AS locke_name, l.status AS locke_status, c.trainer,
+             l.name AS locke_name, l.status AS locke_status, c.trainer, lt.name AS locke_type,
+             t1.name AS type1, t1.color AS type1_color, t2.name AS type2, t2.color AS type2_color,
              COALESCE(c.position,
                ROW_NUMBER() OVER (PARTITION BY c.locke_id, lower(c.trainer) ORDER BY c.id)::int) AS pos
       FROM champions c JOIN lockes l ON l.id = c.locke_id
+      LEFT JOIN locke_types lt ON lt.id = l.locke_type_id
+      LEFT JOIN pokemon_types t1 ON t1.id = c.type1_id
+      LEFT JOIN pokemon_types t2 ON t2.id = c.type2_id
       ORDER BY c.id`),
   ]);
 
@@ -84,6 +92,11 @@ exports.getLegends = async (req, res) => {
       custom_image: g.manual?.custom_image || null,
       gender: g.manual?.gender || latest?.gender || null,
       species: [...new Set([...runs, ...halls].map((x) => x.species))],
+      // Tipos del último registro (para pintar su carta y su panel)
+      type1: latest?.type1 || null,
+      type1_color: latest?.type1_color || null,
+      type2: latest?.type2 || null,
+      type2_color: latest?.type2_color || null,
       shiny: shiny_count > 0,
       shiny_count,
       runs,

@@ -277,9 +277,15 @@ export default function Bitacoras() {
   }
 
   const menuFor = (l, own) => [
-    isMine(l.locke_trainer, l.trainer2) && { label: '🏆 Se ganó', tone: 'good', onClick: () => finishLocke(l, 'ganado') },
-    isMine(l.locke_trainer, l.trainer2) && { label: '💀 Se perdió', tone: 'bad', onClick: () => finishLocke(l, 'perdido') },
-    own && { label: 'Eliminar mi bitácora…', tone: 'muted', divider: true, onClick: () => removeLog(own) },
+    isMine(l.locke_trainer, l.trainer2) && {
+      label: 'Se ganó', icon: '🏆', desc: 'Pasa al Historial con su Hall', tone: 'good', onClick: () => finishLocke(l, 'ganado'),
+    },
+    isMine(l.locke_trainer, l.trainer2) && {
+      label: 'Se perdió', icon: '💀', desc: 'Pasa al Historial como derrota', tone: 'bad', onClick: () => finishLocke(l, 'perdido'),
+    },
+    own && {
+      label: 'Eliminar mi bitácora', icon: '🗑️', desc: 'Borra sus Pokémon para siempre', tone: 'muted', divider: true, onClick: () => removeLog(own),
+    },
   ];
 
   const openBtn = (l, text) => {
@@ -335,6 +341,7 @@ export default function Bitacoras() {
           items={alive}
           focusId={focus}
           empty="No hay Pokémon vivos."
+          noun="vivos"
           render={renderCard}
         />
 
@@ -349,6 +356,7 @@ export default function Bitacoras() {
             items={dead}
             focusId={focus}
             empty="Nadie ha muerto todavía."
+            noun="caídos"
             render={renderCard}
           />
         </details>
@@ -429,7 +437,11 @@ export default function Bitacoras() {
                       {pk && pk.length > 0 && <TeamStrip items={teamOf(pk)} label={`Equipo de ${l.trainer}`} />}
                       <div className="log-actions">
                         {openBtn(l, 'Abrir bitácora')}
-                        <ActionMenu items={menuFor(l, own)} />
+                        <ActionMenu
+                          items={menuFor(l, own)}
+                          title={l.name}
+                          subtitle={pk ? `En curso · ${pk.filter((p) => !p.is_dead).length} vivos` : 'En curso'}
+                        />
                       </div>
                     </div>
                   </div>
@@ -452,7 +464,7 @@ export default function Bitacoras() {
                     <span className="hall-status ongoing"><span className="dot" />En curso</span>
                     <span className="lk-type" style={{ '--tc': lockeTypeColor(ref.locke_type || 'Duallocke') }}>{ref.locke_type || 'Duallocke'}</span>
                   </div>
-                  <ActionMenu items={menuFor(ref, own)} />
+                  <ActionMenu items={menuFor(ref, own)} title={ref.locke_name} subtitle={`Duallocke en curso · ${w1}-${w2} en combates`} />
                 </div>
                 <div className="dual-body">
                   {sides.map((s, i) => {
