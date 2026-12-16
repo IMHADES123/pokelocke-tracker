@@ -9,7 +9,8 @@ import EvolveForm from '../components/EvolveForm';
 import PokemonList from '../components/PokemonList';
 import LivesBadge from '../components/LivesBadge';
 import DuelBattles from '../components/DuelBattles';
-import OwnerFilter, { passes, useTrainers } from '../components/OwnerFilter';
+import OwnerFilter, { passes, useTrainers, shownName } from '../components/OwnerFilter';
+import { characterUrl } from '../trainerSprites';
 import TeamStrip from '../components/TeamStrip';
 import ActionMenu from '../components/ActionMenu';
 import BallMeter from '../components/BallMeter';
@@ -470,11 +471,18 @@ export default function Bitacoras() {
                 <div className="dual-body">
                   {sides.map((s, i) => {
                     const pk = s.log ? pokemonOf(s.log) : null;
+                    const prof = trainers.find((t) => low(t.name) === low(s.trainer));
+                    const sprite = api.imageSrc(characterUrl(prof));
                     return (
-                      <div key={s.trainer} className={`dual-side ${i ? 'right' : 'left'}`}>
+                      <div key={s.trainer} className={`dual-side ${i ? 'right' : 'left'}`} style={{ '--c': colorOf(s.trainer) }}>
+                        {/* Su personaje de "Mi perfil" en el espacio libre, mirando al centro */}
+                        {sprite && (
+                          <img className="dual-sprite" src={sprite} alt="" loading="lazy"
+                            onError={(e) => { e.currentTarget.style.display = 'none'; }} />
+                        )}
                         <div className="dual-name">
                           <TrainerAvatar name={s.trainer} className="owner-avatar big" />
-                          <strong>{s.trainer}</strong>
+                          <strong>{shownName(prof, s.trainer)}</strong>
                         </div>
                         {s.log ? (
                           <>
