@@ -273,7 +273,7 @@ export default function Administrar() {
                       👑 Campeones {isOpen ? '▲' : '▼'}
                     </button>
                     {mine && (
-                      <ActionMenu items={[{ label: '🗑️ Eliminar locke', tone: 'bad', onClick: () => removeLocke(l) }]} />
+                      <ActionMenu items={[{ label: 'Eliminar locke', icon: '🗑️', desc: 'Borra bitácoras, Hall y combates', tone: 'bad', onClick: () => removeLocke(l) }]} />
                     )}
                   </div>
                 </div>

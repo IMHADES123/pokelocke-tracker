@@ -218,7 +218,7 @@ export default function Historial() {
         </div>
         <Podium pokemon={pk} anyone />
         <h4 className="score-section">Sobrevivientes · {living.length}</h4>
-        <PokemonList items={living} focusId={focus} empty="Nadie sobrevivió." render={renderCard} />
+        <PokemonList items={living} noun="vivos" focusId={focus} empty="Nadie sobrevivió." render={renderCard} />
         <details className="graveyard" open={dead.some((p) => p.id === focus) || undefined}>
           <summary>
             <span className="grave-sprites" aria-hidden="true">
@@ -226,7 +226,7 @@ export default function Historial() {
             </span>
             Cementerio · {dead.length} Pokémon
           </summary>
-          <PokemonList items={dead} focusId={focus} empty="Nadie murió en este locke. 🙌" render={renderCard} />
+          <PokemonList items={dead} noun="caídos" focusId={focus} empty="Nadie murió en este locke. 🙌" render={renderCard} />
         </details>
         {openLog.trainer2 && <DuelBattles lockeId={openLog.locke_id} />}
       </div>

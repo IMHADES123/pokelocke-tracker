@@ -9,47 +9,34 @@ const GENDER = {
 };
 
 const STATS = [
-  { key: 'kills', label: 'Kills', pts: '×1', bulk: true },
-  { key: 'assists', label: 'Asist', pts: '×0.5', bulk: true },
-  { key: 'mvps', label: 'MVP', pts: '×3', bulk: false },
+  { key: 'kills', label: 'Kills', pts: '×1 punto', icon: '⚔️', color: '#ef4444', bulk: true },
+  { key: 'assists', label: 'Asistencias', pts: '×0.5 puntos', icon: '🤝', color: '#3b82f6', bulk: true },
+  { key: 'mvps', label: 'MVP', pts: '×3 puntos', icon: '⭐', color: '#eab308', bulk: false },
 ];
 
+// Fila de "Ajustar": ícono y color del stat, − / + de uno en uno y atajos para varios de golpe
 function StatRow({ s, p, readOnly, onStat }) {
-  const [qty, setQty] = useState(1);
-  const n = Math.max(1, parseInt(qty, 10) || 1);
-
-  const apply = (sign) => {
-    onStat(p, s.key, sign * n);
-    setQty(1);
-  };
-
+  const off = readOnly || p.is_dead;
   return (
-    <div className="score-row">
-      <span className="muted">{s.label} <small>{s.pts}</small></span>
-      <div className="counter-box">
-        {s.bulk && !readOnly && (
-          <input
-            type="number"
-            min="1"
-            className="qty-input"
-            title="Cantidad a sumar o restar"
-            value={qty}
-            onChange={(e) => setQty(e.target.value)}
-            onFocus={(e) => e.target.select()}
-          />
+    <div className="adj-row" style={{ '--sc': s.color }}>
+      <span className="adj-icon" aria-hidden="true">{s.icon}</span>
+      <div className="adj-info">
+        <b>{s.label}</b>
+        <small>{s.pts}</small>
+        {s.bulk && !off && (
+          <span className="adj-chips">
+            {[-5, 5, 10].map((n) => (
+              <button key={n} type="button" className="adj-chip" disabled={n < 0 && p[s.key] === 0}
+                onClick={() => onStat(p, s.key, n)}>{n > 0 ? `+${n}` : `−${-n}`}</button>
+            ))}
+          </span>
         )}
-        <button
-          className="counter-btn"
-          disabled={readOnly || p.is_dead || p[s.key] === 0}
-          onClick={() => apply(-1)}
-        >−</button>
-        <strong>{p[s.key]}</strong>
-        <button
-          className="counter-btn plus"
-          disabled={readOnly || p.is_dead}
-          onClick={() => apply(1)}
-        >+</button>
       </div>
+      <button type="button" className="adj-btn minus" aria-label={`Restar 1 a ${s.label}`}
+        disabled={off || p[s.key] === 0} onClick={() => onStat(p, s.key, -1)}>−</button>
+      <strong className="adj-val">{p[s.key]}</strong>
+      <button type="button" className="adj-btn plus" aria-label={`Sumar 1 a ${s.label}`}
+        disabled={off} onClick={() => onStat(p, s.key, 1)}>+</button>
     </div>
   );
 }

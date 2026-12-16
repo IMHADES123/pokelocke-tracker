@@ -3,6 +3,8 @@ import * as api from '../api';
 import Modal from './Modal';
 import { useConfirm } from './ConfirmDialog';
 import { isMine } from '../session';
+import { useTrainers } from './OwnerFilter';
+import './DuelBattles.css';
 
 const LAST = 5; // combates en la racha "Últimos"
 
@@ -39,33 +41,52 @@ function standings(trainers, battles) {
 const fmtDate = (d) =>
   new Date(d).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' });
 
-// Una pelea: quién la ganó y cuántos Pokémon le quedaron vivos
-function RoundPicker({ n, trainers, value, onChange }) {
-  const pick = (active) => `battle-choice ${active ? 'active' : ''}`;
+const low = (t) => (t || '').toLowerCase();
+const FALLBACK = { hades: '#38bdf8', kore: '#f472b6' };
+// Color de cada entrenador (el de su perfil)
+const useColorOf = () => {
+  const list = useTrainers();
+  return (n) => list.find((t) => low(t.name) === low(n))?.color || FALLBACK[low(n)] || '#94a3b8';
+};
+const Avatar = ({ name, color, size = 26 }) => (
+  <span className="db-av" style={{ '--c': color, width: size, height: size, fontSize: Math.round(size * 0.45) }}>
+    {name?.[0]?.toUpperCase()}
+  </span>
+);
+
+// Una pelea: quién la ganó (botones con el color de cada entrenador) y cuántos le quedaron vivos (Pokébolas)
+function RoundPicker({ n, trainers, value, onChange, colorOf }) {
+  const c = value.winner ? colorOf(value.winner) : '#64748b';
   return (
-    <div className="battle-round">
-      <h4>Pelea {n}</h4>
-      <div className="battle-field">
-        <span>¿Quién ganó?</span>
-        <div className="battle-choices">
-          {trainers.map((t) => (
-            <button type="button" key={t} className={pick(value.winner === t)}
-              onClick={() => onChange({ ...value, winner: t })}>
-              {t}
-            </button>
-          ))}
-        </div>
+    <div className="db-round" style={{ '--c': c }}>
+      <div className="db-round-head">
+        <span className="db-pill">Pelea {n}</span>
+        {value.winner && value.survivors > 0 && (
+          <small className="muted">Ganó {value.winner} con {value.survivors} vivo{value.survivors === 1 ? '' : 's'}</small>
+        )}
       </div>
-      <div className="battle-field">
-        <span>Pokémon vivos{value.winner ? ` de ${value.winner}` : ' del ganador'} al terminar</span>
-        <div className="battle-choices">
-          {[1, 2, 3, 4, 5, 6].map((k) => (
-            <button type="button" key={k} className={pick(value.survivors === k)}
-              onClick={() => onChange({ ...value, survivors: k })}>
-              {k}
+      <span className="db-label">¿Quién ganó?</span>
+      <div className="db-who">
+        {trainers.map((t) => {
+          const on = value.winner === t;
+          return (
+            <button type="button" key={t} className={`db-who-btn ${on ? 'on' : ''}`} style={{ '--c': colorOf(t) }}
+              aria-pressed={on} onClick={() => onChange({ ...value, winner: t })}>
+              <Avatar name={t} color={colorOf(t)} />
+              {t}{on && ' 👑'}
             </button>
-          ))}
-        </div>
+          );
+        })}
+      </div>
+      <span className="db-label">Pokémon vivos{value.winner ? ` de ${value.winner}` : ' del ganador'} al terminar</span>
+      <div className="db-balls">
+        {[1, 2, 3, 4, 5, 6].map((k) => (
+          <button type="button" key={k} className={`db-ball ${k <= value.survivors ? 'on' : ''}`}
+            aria-label={`${k} vivo${k === 1 ? '' : 's'}`} aria-pressed={value.survivors === k}
+            onClick={() => onChange({ ...value, survivors: k })}>
+            {k <= value.survivors ? '' : k}
+          </button>
+        ))}
       </div>
     </div>
   );
@@ -73,7 +94,7 @@ function RoundPicker({ n, trainers, value, onChange }) {
 
 const EMPTY = { winner: '', survivors: 0 };
 
-function BattleForm({ trainers, initial, onSave, onCancel, onDelete }) {
+function BattleForm({ trainers, initial, onSave, onCancel, onDelete, colorOf }) {
   const start = initial?.rounds?.length
     ? initial.rounds.map((r) => ({ winner: trainers.find((t) => t.toLowerCase() === r.winner.toLowerCase()) || r.winner, survivors: r.survivors }))
     : [];
@@ -88,7 +109,8 @@ function BattleForm({ trainers, initial, onSave, onCancel, onDelete }) {
   const used = needThird ? rounds : rounds.slice(0, 2);
   const ready = used.every(done);
   const winner = ready ? (needThird ? r3.winner : r1.winner) : null;
-  const loser = winner && trainers.find((t) => t !== winner);
+  const [t1, t2] = trainers;
+  const score = (t) => used.filter((r) => r.winner === t).length;
 
   const submit = (e) => {
     e.preventDefault();
@@ -97,14 +119,19 @@ function BattleForm({ trainers, initial, onSave, onCancel, onDelete }) {
 
   return (
     <form className="form" onSubmit={submit}>
-      <RoundPicker n={1} trainers={trainers} value={r1} onChange={set(0)} />
-      <RoundPicker n={2} trainers={trainers} value={r2} onChange={set(1)} />
-      {needThird && <RoundPicker n={3} trainers={trainers} value={r3} onChange={set(2)} />}
-      <p className="battle-result">
+      <div className="db-live" style={{ '--c1': colorOf(t1), '--c2': colorOf(t2) }} aria-live="polite">
+        <Avatar name={t1} color={colorOf(t1)} size={32} />
+        <b style={{ color: colorOf(t1) }}>{score(t1)}</b>
+        <span className="muted">–</span>
+        <b style={{ color: colorOf(t2) }}>{score(t2)}</b>
+        <Avatar name={t2} color={colorOf(t2)} size={32} />
         {winner
-          ? <>Resultado: <strong>{winner} {needThird ? '2-1' : '2-0'}</strong> {loser}</>
-          : needThird ? 'Van 1-1: registra la pelea 3.' : 'Marca las peleas para ver el resultado.'}
-      </p>
+          ? <span className="db-pill solid" style={{ '--c': colorOf(winner) }}>{winner} gana {needThird ? '2-1' : '2-0'}</span>
+          : <small className="muted">{needThird ? 'Van 1-1: falta la pelea 3' : 'Marca las peleas'}</small>}
+      </div>
+      <RoundPicker n={1} trainers={trainers} value={r1} onChange={set(0)} colorOf={colorOf} />
+      <RoundPicker n={2} trainers={trainers} value={r2} onChange={set(1)} colorOf={colorOf} />
+      {needThird && <RoundPicker n={3} trainers={trainers} value={r3} onChange={set(2)} colorOf={colorOf} />}
       <label>
         Nota (opcional)
         <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={200}
@@ -117,7 +144,7 @@ function BattleForm({ trainers, initial, onSave, onCancel, onDelete }) {
           </button>
         )}
         <button type="button" className="btn-ghost" onClick={onCancel}>Cancelar</button>
-        <button className="btn-primary" disabled={!ready}>Guardar</button>
+        <button className="btn-primary db-save" disabled={!ready}>⚔️ Guardar combate</button>
       </div>
     </form>
   );
@@ -129,6 +156,7 @@ export default function DuelBattles({ lockeId }) {
   const [modal, setModal] = useState(null); // { data: null | combate }
   const [confirmUi, ask] = useConfirm();
   const [error, setError] = useState('');
+  const colorOf = useColorOf();
 
   const load = () =>
     api.getBattles(lockeId).then((d) => { setData(d); setError(''); }).catch((e) => setError(e.message));
@@ -174,38 +202,42 @@ export default function DuelBattles({ lockeId }) {
   // Marcador de cada combate visto como "t1 X - Y t2"
   const roundsOf = (b, t) => (b.winner.toLowerCase() === t.toLowerCase() ? 2 : b.loser_rounds);
 
+  const side = (t, right) => {
+    const r = table.find((x) => x.name === t);
+    return (
+      <div className={`db-side ${right ? 'right' : ''}`} style={{ '--c': colorOf(t) }}>
+        <Avatar name={t} color={colorOf(t)} size={44} />
+        <div className="db-side-info">
+          <b>{leader === t && '👑 '}{t}</b>
+          <small>{r?.g || 0} victoria{r?.g === 1 ? '' : 's'} · {r?.w20 || 0} de 2-0</small>
+        </div>
+        <strong className="db-side-num">{wins(t)}</strong>
+      </div>
+    );
+  };
+
   return (
     <section className="battles">
       <div className="admin-panel-head">
-        <h4 className="battles-title">⚔ Combates al mejor de 3</h4>
+        <h4 className="battles-title">⚔️ Combates al mejor de 3</h4>
         {canEdit && (
-          <button className="btn-primary" onClick={() => setModal({ data: null })}>+ Registrar combate</button>
+          <button className="btn-primary db-save" onClick={() => setModal({ data: null })}>+ Registrar combate</button>
         )}
       </div>
       {error && <p className="error" style={{ padding: 0 }}>⚠ {error}</p>}
 
-      <div className="battle-board">
-        <div className="battle-side">
-          <strong>{t1}</strong>
-          {leader === t1 && <small className="lead">Va ganando</small>}
-        </div>
-        <div className="battle-big">
-          <span className={leader === t1 ? 'gold' : ''}>{wins(t1)}</span>
-          <span className="muted"> – </span>
-          <span className={leader === t2 ? 'gold' : ''}>{wins(t2)}</span>
-        </div>
-        <div className="battle-side">
-          <strong>{t2}</strong>
-          {leader === t2 && <small className="lead">Va ganando</small>}
-        </div>
+      <div className="db-hero">
+        {side(t1, false)}
+        <span className="db-vs">VS</span>
+        {side(t2, true)}
       </div>
 
       {battles.length === 0 ? (
         <p className="muted">Todavía no hay combates registrados.</p>
       ) : (
         <>
-          <div className="battle-table-box">
-            <table className="battle-table">
+          <div className="db-table-box">
+            <table className="db-table">
               <thead>
                 <tr>
                   <th className="left pos-col">#</th>
@@ -222,18 +254,18 @@ export default function DuelBattles({ lockeId }) {
               </thead>
               <tbody>
                 {table.map((r, i) => (
-                  <tr key={r.name}>
-                    <td className={`left pos-col pos ${i === 0 && leader ? 'gold' : ''}`}>{i + 1}</td>
-                    <td className="left"><strong>{r.name}</strong></td>
+                  <tr key={r.name} style={{ '--c': colorOf(r.name) }}>
+                    <td className="left pos-col">{i === 0 && leader ? '🥇' : i === 0 ? '1' : leader ? '🥈' : '2'}</td>
+                    <td className="left"><span className="db-who-cell"><Avatar name={r.name} color={colorOf(r.name)} size={24} /><b>{r.name}</b></span></td>
                     <td>{r.pj}</td>
-                    <td className="gold strong">{r.g}</td>
-                    <td>{r.p}</td>
+                    <td><span className="db-num g">{r.g}</span></td>
+                    <td><span className="db-num p">{r.p}</span></td>
                     <td>{r.w20}</td>
                     <td>{r.w21}</td>
                     <td className="muted opt">{r.rf} - {r.rc}</td>
-                    <td>{r.vivos}</td>
+                    <td>💚 {r.vivos}</td>
                     <td className="opt">
-                      <div className="battle-form">
+                      <div className="db-form">
                         {r.form.map((f, j) => <span key={j} className={f === 'G' ? 'w' : 'l'}>{f}</span>)}
                       </div>
                     </td>
@@ -247,24 +279,28 @@ export default function DuelBattles({ lockeId }) {
             G = ganó, P = perdió.
           </p>
 
-          <div className="battle-list">
+          <div className="db-list">
             {[...battles].reverse().map((b) => {
               const n = battles.indexOf(b) + 1;
-              const won1 = b.winner.toLowerCase() === t1.toLowerCase();
+              const wc = colorOf(b.winner);
               return (
-                <div key={b.id} className="battle-item">
-                  <span className="muted battle-n">Combate {n}</span>
-                  <div className="battle-score">
-                    <span className={won1 ? 'win' : 'muted'}>{t1}</span>
-                    <strong>{roundsOf(b, t1)} - {roundsOf(b, t2)}</strong>
-                    <span className={won1 ? 'muted' : 'win'}>{t2}</span>
-                  </div>
-                  <span className="battle-alive">
-                    {b.rounds?.length
-                      ? b.rounds.map((r) => `P${r.round_no}: ${r.winner} (${r.survivors} vivo${r.survivors === 1 ? '' : 's'})`).join(' · ')
-                      : `${b.survivors} vivo${b.survivors === 1 ? '' : 's'} de ${b.winner}`}
+                <div key={b.id} className="db-item" style={{ '--c': wc }}>
+                  <span className="db-pill orange">Combate {n}</span>
+                  <span className="db-item-score">
+                    <Avatar name={t1} color={colorOf(t1)} size={22} />
+                    <b style={{ color: colorOf(t1) }}>{roundsOf(b, t1)}</b>
+                    <span className="muted">-</span>
+                    <b style={{ color: colorOf(t2) }}>{roundsOf(b, t2)}</b>
+                    <Avatar name={t2} color={colorOf(t2)} size={22} />
                   </span>
-                  <span className="muted battle-date">
+                  {b.rounds?.length
+                    ? b.rounds.map((r) => (
+                      <span key={r.round_no} className="db-pill" style={{ '--c': colorOf(r.winner) }}>
+                        P{r.round_no} · {r.winner} · {r.survivors} vivo{r.survivors === 1 ? '' : 's'}
+                      </span>
+                    ))
+                    : <span className="db-pill">{b.survivors} vivo{b.survivors === 1 ? '' : 's'} de {b.winner}</span>}
+                  <span className="muted db-date">
                     {fmtDate(b.created_at)}{b.note ? ` · ${b.note}` : ''}
                   </span>
                   {canEdit && (
@@ -285,6 +321,7 @@ export default function DuelBattles({ lockeId }) {
             onSave={save}
             onCancel={() => setModal(null)}
             onDelete={modal.data ? remove : null}
+            colorOf={colorOf}
           />
         </Modal>
       )}

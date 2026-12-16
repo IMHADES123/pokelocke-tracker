@@ -128,7 +128,9 @@ y para eso necesita la `ACCESS_KEY` del servidor (si está definida). Un 401 en 
   - En el Detalle, cada bitácora es un enlace a `/bitacoras` (o `/historial` si el locke terminó)
     `?log=<id>&p=<pokemon>`: abre esa bitácora y resalta al Pokémon (`useFocusPokemon.js`).
 - **Combates al mejor de 3** (Duallocke): se ven en la bitácora de cada entrenador (y en el Historial, solo lectura)
-  con marcador, tabla tipo liga y lista (`components/DuelBattles.jsx`). Orden de la tabla: más victorias, luego más
+  con marcador partido en los colores de cada entrenador, tabla tipo liga con filas de su color y lista teñida por el ganador
+  (`components/DuelBattles.jsx` + `DuelBattles.css`, `.db-*`). La ventana "Registrar combate" elige ganador con botones de color
+  y los vivos con Pokébolas que se encienden del color del ganador. Orden de la tabla: más victorias, luego más
   victorias 2-0, luego más Pokémon vivos sumando las peleas que ganó. Cualquiera de los dos registra/edita/borra,
   solo con el locke `en_curso`.
 - **Vidas**: muertes = Pokémon `is_dead` en bitácoras del locke. Las muertes solo importan cuando el locke
@@ -216,7 +218,11 @@ y para eso necesita la `ACCESS_KEY` del servidor (si está definida). Un 401 en 
 - Acciones Se ganó / Se perdió / Eliminar en el menú ⋯ (`ActionMenu`); un solo botón "Abrir bitácora".
 - Bitácora abierta: resumen (vivos, muertos, combates), podio top 3 plegable y plegado por defecto (`.lp-*`), equipo, "Cementerio" desplegable y
   combates al final. En celular "+ Pokémon" es un botón flotante.
-- `ScoreCard`: botones de un toque +Kill / +Asist. / +MVP justo debajo del nombre; "Ajustar" muestra los contadores con − y cantidad.
+- `ScoreCard`: botones de un toque +Kill / +Asist. / +MVP justo debajo del nombre; "Ajustar" muestra filas de color (Kills rojo,
+  Asistencias azul, MVP dorado; `.adj-*`) con − / + y atajos −5 / +5 / +10.
+- Buscador del equipo (`components/PokemonList.jsx` + `PokemonList.css`, `.pl-*`): lupa, contador ("8 vivos"), orden en chips
+  (Más puntos, Más kills, Más MVP, Nombre, Recientes) y filtro por tipo con su color.
+- `ActionMenu` (⋯) acepta `title`/`subtitle` (encabezado) e `icon`/`desc` por opción (íconos en cuadro de color por `tone`).
   Acciones de color (`.act-btn`): Ajustar verde agua, Editar ficha azul, Evolución morado, 💀 Murió rojo, 💚 Revivir verde.
   Los muertos llevan calaverita 💀 (junto al nombre, sobre el sprite y en `TeamStrip`) además del gris.
 
@@ -242,6 +248,10 @@ y para eso necesita la `ACCESS_KEY` del servidor (si está definida). Un 401 en 
 - Podio top 3 (oro/plata/bronce) y "Más leyendas" como cartas coleccionables con el marco de su rango y barra hacia
   el siguiente. Al tocar una se abre arriba su panel: stats con íconos, avance de rango, frase (`extra_notes`),
   "Hazañas" (halls y bitácoras, con enlace) y botones Personalizar (morado), Editar (azul) y ⋯ → Restablecer.
+- Panel y cartas de "Más leyendas" usan el color del **tipo principal del Pokémon** (`--pc`, de `type1_color` del último registro;
+  `GET /api/legends` manda `type1/2` y `type1/2_color`); el rango va en la pastilla. Estadísticas rellenas (Score rojo, Ligas
+  dorado, Shiny cian, Extra morado). Cada hazaña lleva el color de su tipo de locke (`lockeTypeColor`, campeón dorado) y un chip
+  con su nombre (`locke_type` en runs y halls).
 
 ## Series de vidas (/series)
 
