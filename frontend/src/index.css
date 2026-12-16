@@ -1238,6 +1238,15 @@ a.btn-add { text-decoration: none; display: inline-block; }
 .dual-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 24px 14px; border-bottom: 1px solid #25252f; }
 .dual-body { display: grid; grid-template-columns: minmax(0, 1fr) 190px minmax(0, 1fr); }
 .dual-side { padding: 18px 24px 22px; display: flex; flex-direction: column; gap: 12px; align-items: flex-start; min-width: 0; }
+.dual-side { position: relative; }
+.dual-side > :not(.dual-sprite) { position: relative; z-index: 1; }
+.dual-sprite {
+  position: absolute; bottom: 8px; height: 170px; max-width: 45%; object-fit: contain; object-position: bottom;
+  image-rendering: pixelated; pointer-events: none; z-index: 0;
+  filter: drop-shadow(0 0 18px color-mix(in srgb, var(--c) 45%, transparent)) drop-shadow(0 6px 8px #0008);
+}
+.dual-side.left .dual-sprite { right: 20px; }
+.dual-side.right .dual-sprite { left: 20px; transform: scaleX(-1); }
 .dual-side.left { order: 0; }
 .dual-side.right { order: 2; align-items: flex-end; }
 .dual-side.right .dual-name, .dual-side.right .hall-chips, .dual-side.right .team-strip { flex-direction: row-reverse; }
@@ -1370,6 +1379,9 @@ a.btn-add { text-decoration: none; display: inline-block; }
   .dual-body { grid-template-columns: minmax(0, 1fr); }
   .dual-side, .dual-side.right { padding: 16px; align-items: stretch; order: 0; }
   .dual-side.right { order: 2; }
+  .dual-sprite { height: 80px; top: 10px; bottom: auto; max-width: 30%; }
+  .dual-side:has(.dual-sprite) .dual-name { padding-right: 32%; }
+  .dual-side.left .dual-sprite, .dual-side.right .dual-sprite { right: 12px; left: auto; }
   .dual-side.right .dual-name, .dual-side.right .hall-chips, .dual-side.right .team-strip { flex-direction: row; }
   .dual-side.right .team-strip { padding-left: 10px; padding-right: 0; }
   .dual-side.right .team-slot { margin-right: 0; margin-left: -10px; }

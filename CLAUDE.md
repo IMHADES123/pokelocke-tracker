@@ -282,7 +282,8 @@ y para eso necesita la `ACCESS_KEY` del servidor (si está definida). Un 401 en 
 - Personaje propio (`custom_sprite_v18.sql`): subir imagen (máx. 320 px, conserva transparencia; GIF tal cual, tabla
   `trainer_sprites`) o pegar enlace → `avatar_custom`, y queda elegido con `avatar_sprite = 'custom'`. `characterUrl(t)` en
   trainerSprites.js da la imagen del personaje (galería o propio).
-- El personaje sale junto a las victorias en el marcador de los duelos; el nombre para mostrar en la barra de arriba, duelos y perfil.
+- El personaje sale junto a las victorias en el marcador de los duelos y en el espacio libre de cada lado de la tarjeta
+  del Duallocke en Bitácoras (`.dual-sprite`, mirando al centro); el nombre para mostrar en la barra de arriba, duelos y perfil.
 
 ## Usuarios y dispositivos
 
