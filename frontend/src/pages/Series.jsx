@@ -9,6 +9,7 @@ import OwnerFilter, { passes, useTrainers } from '../components/OwnerFilter';
 import { isMine, myName } from '../session';
 import { FormSection, Stepper } from '../components/FormParts';
 import { lockeTypeColor } from '../logUtils';
+import { useConfirm } from '../components/ConfirmDialog';
 import './Series.css';
 
 const STATUS = {
@@ -365,7 +366,8 @@ export default function Series() {
   const [error, setError] = useState('');
   const [owner, setOwner] = useState('all');
   const trainers = useTrainers();
-  const colorOf = (n) => trainers.find((t) => low(t.name) === low(n))?.color || '#e53935';
+  const [confirmUi, ask] = useConfirm();
+  const colorOf = (n) => trainers.find((t) => low(t.name) === low(n))?.color || '#38bdf8';
 
   const fail = (e) => setError(e.message);
   const load = () => api.getSeries().then(setSeries).catch(fail);
@@ -388,7 +390,19 @@ export default function Series() {
   };
 
   const remove = async (s) => {
-    if (!window.confirm(`¿Eliminar la serie "${s.name}"? Los lockes no se borran, solo dejan de compartir vidas.`)) return;
+    const ok = await ask({
+      title: `¿Eliminar la serie "${s.name}"?`,
+      subtitle: `${s.trainer} · ${s.lives} vidas ahora`,
+      facts: [
+        { value: s.lockes?.length || 0, label: 'lockes' },
+        { value: s.total_deaths || 0, label: 'muertes' },
+        { value: s.total_bonus || 0, label: 'vidas bonus' },
+      ],
+      note: <><b>Los lockes no se borran:</b> solo dejan de compartir vidas y el contador de esta serie desaparece.</>,
+      noteTone: 'warn',
+      confirmLabel: 'Eliminar serie',
+    });
+    if (!ok) return;
     try { await api.deleteSeries(s.id); load(); } catch (e) { fail(e); }
   };
 
@@ -432,6 +446,7 @@ export default function Series() {
           <AddLocke s={adding} onCancel={() => setAdding(null)} onDone={() => { setAdding(null); load(); }} />
         </Modal>
       )}
+      {confirmUi}
     </>
   );
 }

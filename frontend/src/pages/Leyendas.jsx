@@ -7,6 +7,7 @@ import LegendForm from '../components/LegendForm';
 import LegendImageForm from '../components/LegendImageForm';
 import OwnerFilter, { passes, useTrainers } from '../components/OwnerFilter';
 import ActionMenu from '../components/ActionMenu';
+import { useConfirm } from '../components/ConfirmDialog';
 import { isMine } from '../session';
 import useOnSync from '../useOnSync';
 import ZoomImage from '../components/ZoomImage';
@@ -194,6 +195,7 @@ export default function Leyendas() {
   const [selKey, setSelKey] = useState(null);
   const panelRef = useRef(null);
   const trainers = useTrainers();
+  const [confirmUi, ask] = useConfirm();
 
   const fail = (e) => setError(e.message);
   const load = () => api.getLegends().then(setLegends).catch(fail);
@@ -229,9 +231,17 @@ export default function Leyendas() {
   };
 
   const remove = async (l) => {
-    if (!window.confirm(
-      `¿Quitar los extras${l.custom_image ? ' y la imagen personalizada' : ''} de ${l.nickname}? Si sus puntos alcanzan, seguirá apareciendo como automática. Los Pokémon no se borran.`
-    )) return;
+    const ok = await ask({
+      tone: 'warn',
+      icon: '♻️',
+      title: `¿Restablecer a ${l.nickname}?`,
+      subtitle: `${l.species?.[0] || l.evo_line} · ${l.trainer}`,
+      intro: `Se quitan los puntos extra (${l.extra_points || 0}), la frase${l.custom_image ? ' y la imagen personalizada' : ''}.`,
+      note: <><b>Los Pokémon no se borran.</b> Si sus puntos alcanzan, seguirá apareciendo como leyenda automática.</>,
+      noteTone: 'warn',
+      confirmLabel: 'Restablecer',
+    });
+    if (!ok) return;
     try { await api.deleteLegend(l.id); load(); } catch (e) { fail(e); }
   };
 
@@ -352,6 +362,7 @@ export default function Leyendas() {
           <LegendImageForm legend={custom} onSave={saveImage} onCancel={() => setCustom(null)} />
         </Modal>
       )}
+      {confirmUi}
     </>
   );
 }

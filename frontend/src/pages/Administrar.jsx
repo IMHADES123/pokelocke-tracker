@@ -13,6 +13,7 @@ import ActionMenu from '../components/ActionMenu';
 import TypeBadge from '../components/TypeBadge';
 import { useTrainers } from '../components/OwnerFilter';
 import { lockeTypeColor, norm } from '../logUtils';
+import { useConfirm } from '../components/ConfirmDialog';
 import './Administrar.css';
 
 const STATUS = {
@@ -50,6 +51,7 @@ export default function Administrar() {
   const [type, setType] = useState('');
   const [q, setQ] = useState('');
   const trainers = useTrainers();
+  const [confirmUi, ask] = useConfirm();
   const colorOf = (n) => trainers.find((t) => norm(t.name) === norm(n))?.color || '#3a3a48';
   const selected = lockes.find((l) => l.id === openId) || null;
 
@@ -95,7 +97,16 @@ export default function Administrar() {
   };
 
   const removeLocke = async (l) => {
-    if (!window.confirm(`¿Eliminar "${l.name}" y todos sus campeones?`)) return;
+    const champs = l.champions || [];
+    const ok = await ask({
+      title: `¿Eliminar "${l.name}"?`,
+      subtitle: [l.game, l.locke_type, [l.trainer, l.trainer2].filter(Boolean).join(' y ')].filter(Boolean).join(' · '),
+      intro: champs.length ? `Se borra para siempre, con sus ${champs.length} campeones:` : 'Se borra para siempre.',
+      team: champs,
+      note: <><b>No se puede deshacer.</b> Sus bitácoras, Pokémon{l.trainer2 ? ', combates' : ''} y Hall de la Fama desaparecen, y las Leyendas pierden los puntos de este locke.</>,
+      confirmLabel: 'Eliminar locke',
+    });
+    if (!ok) return;
     try {
       await api.deleteLocke(l.id);
       if (openId === l.id) setOpenId(null);
@@ -129,7 +140,15 @@ export default function Administrar() {
   };
 
   const removeChampion = async (c) => {
-    if (!window.confirm(`¿Eliminar a ${c.nickname} (${c.species})?`)) return;
+    const ok = await ask({
+      title: `¿Quitar a ${c.nickname} del Hall de la Fama?`,
+      subtitle: `${selected?.name || ''}${c.position ? ` · puesto #${c.position}` : ''}`,
+      pokemon: c,
+      note: <><b>Solo sale del Hall:</b> su ficha en la bitácora no se borra, pero su leyenda pierde los puntos de campeón de este locke.</>,
+      noteTone: 'warn',
+      confirmLabel: 'Quitar',
+    });
+    if (!ok) return;
     try {
       await api.deleteChampion(selected.id, c.id);
       loadLockes();
@@ -232,7 +251,13 @@ export default function Administrar() {
                                 const c = champs[i];
                                 if (l.status === 'perdido' && !c) return <span key={i} className="ad-slot skull">💀</span>;
                                 return c?.image_url
-                                  ? <img key={i} src={c.image_url} alt={c.nickname} title={c.nickname} loading="lazy" className={c.shiny ? 'shiny' : ''} />
+                                  ? (
+                                    <span key={i} className={`ad-ball ${c.shiny ? 'shiny' : ''}`} style={{ '--tc': c.type1_color || '#55556a' }}
+                                      title={`${c.nickname}${c.shiny ? ' · shiny' : ''}`}>
+                                      <img src={c.image_url} alt={c.nickname} loading="lazy" />
+                                      {c.shiny && <span className="slot-star" aria-label="Shiny">✦</span>}
+                                    </span>
+                                  )
                                   : <span key={i} className="ad-slot" />;
                               })}
                             </span>
@@ -359,6 +384,7 @@ export default function Administrar() {
           />
         </Modal>
       )}
+      {confirmUi}
     </>
   );
 }
