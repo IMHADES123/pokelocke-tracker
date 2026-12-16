@@ -133,7 +133,7 @@ export function overlayLog(log) {
     } else if (o.kind === 'stat' && !p.is_dead) {
       pokemon[i] = { ...p, [d.field]: Math.max(0, p[d.field] + d.delta), _pending: true };
     } else if (o.kind === 'dead') {
-      pokemon[i] = { ...p, is_dead: d.is_dead, died_at: d.is_dead ? o.at : null, _pending: true };
+      pokemon[i] = { ...p, is_dead: d.is_dead, died_at: d.is_dead ? o.at : null, death_cause: d.is_dead ? d.death_cause || null : null, _pending: true };
     } else if (o.kind === 'delete') {
       pokemon = pokemon.filter((x) => x.id !== o.pid);
     }

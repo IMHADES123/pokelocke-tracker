@@ -96,3 +96,18 @@
 }
 @keyframes cd-sheet { from { transform: translateY(100%); } }
 @media (prefers-reduced-motion: reduce) { .cd-box { animation: none; } }
+
+/* Campo opcional (motivo de muerte) con atajos en chips */
+.cd-input { display: flex; flex-direction: column; gap: 6px; }
+.cd-input label { font-size: 12.5px; color: var(--muted); font-weight: 600; }
+.cd-input input {
+  width: 100%; padding: 11px 12px; border-radius: 10px; border: 1px solid #33334a; background: #101016;
+  color: var(--text); font: inherit; font-size: 15px;
+}
+.cd-input input:focus { outline: none; border-color: #a855f7; box-shadow: 0 0 0 3px #a855f733; }
+.cd-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.cd-chip {
+  padding: 6px 10px; border-radius: 99px; border: 1px solid #33334a; background: #1d1d27; color: #c9c9d6;
+  font-size: 12.5px; font-weight: 600;
+}
+.cd-chip.on { border-color: #ef4444; background: #ef444422; color: #fff; }

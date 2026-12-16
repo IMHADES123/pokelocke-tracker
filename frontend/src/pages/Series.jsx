@@ -246,13 +246,14 @@ function Graveyard({ s }) {
       <summary>🪦 Cementerio de la serie <span className="muted">({dead.length})</span></summary>
       <div className="sr-grave-grid">
         {dead.map((d) => (
-          <Link key={d.id} className="sr-tomb" title={`${d.nickname} (${d.species}) · ${d.locke.name}`}
+          <Link key={d.id} className="sr-tomb" title={`${d.nickname} (${d.species}) · ${d.locke.name}${d.death_cause ? ` · ${d.death_cause}` : ''}`}
             to={`${d.locke.status === 'en_curso' ? '/bitacoras' : '/historial'}?log=${d.log_id}&p=${d.id}`}>
             <span className="sr-tomb-img">
               {d.image_url ? <img src={d.image_url} alt="" loading="lazy" /> : <span>❔</span>}
               <span className="sr-tomb-skull" aria-hidden="true">💀</span>
             </span>
             <span className="sr-tomb-name">{d.nickname}</span>
+            {d.death_cause && <span className="sr-tomb-cause">{d.death_cause}</span>}
           </Link>
         ))}
       </div>

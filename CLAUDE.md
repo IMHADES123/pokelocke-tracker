@@ -41,7 +41,7 @@ database/  SQL sueltos que se aplican a mano, en este orden:
   → unique_keys_v7.sql → champion_position_v8.sql
   → lives_mode_v9.sql → trainers_v10.sql → duel_battles_v11.sql
   → duel_rounds_v12.sql → female_images_v13.sql → legend_images_v14.sql
-  → trainer_colors_v15.sql
+  → trainer_colors_v15.sql → death_cause_v16.sql
 ```
 
 Comandos: `cd backend && npm run dev` (nodemon, puerto 4000) · `cd frontend && npm run dev` · `npm run lint`.
@@ -78,7 +78,11 @@ y para eso necesita la `ACCESS_KEY` del servidor (si está definida). Un 401 en 
   habilidad, naturaleza, resumen, shiny, `evo_line`. Cascade al borrar el locke.
   Al añadir uno en Administrar se elige de tu bitácora de ese locke (vivos y muertos, con buscador;
   `components/BitacoraPicker.jsx`, cada fila con el degradado de sus tipos y etiqueta 💚 Vivo / 💀 / Hall): copia apodo, especie, género, imagen, tipos y shiny, y busca la habilidad.
-- `score_logs` (bitácora de un locke, con su `trainer`; único por `(locke_id, lower(trainer))`) → `score_pokemon`: kills, assists, mvps, is_dead, died_at, shiny, evo_line.
+- `score_logs` (bitácora de un locke, con su `trainer`; único por `(locke_id, lower(trainer))`) → `score_pokemon`: kills, assists, mvps, is_dead, died_at, `death_cause`, shiny, evo_line.
+- `death_cause` (v16, texto ≤120, opcional): quién o qué lo derrotó. Se escribe en la alerta de 💀 Murió (campo + atajos en chips,
+  `DEATH_CHIPS` en Bitacoras.jsx) o en Editar ficha si está muerto; revivir lo borra. Se ve en la ficha del cementerio, en el
+  cementerio de Series y en "Los verdugos" de Estadísticas. Si la columna aún no existe, el backend guarda sin motivo (42703)
+  y series/stats la leen con `to_jsonb(p)->>'death_cause'`.
 - Claves únicas (`unique_keys_v7.sql`): `legends (lower(trainer), evo_line, lower(nickname))` y
   `score_pokemon (log_id, evo_line, lower(nickname))`.
 - `duel_battles` (solo Duallocke): combates al mejor de 3 entre los dos entrenadores del locke: `winner`,
@@ -152,7 +156,7 @@ y para eso necesita la `ACCESS_KEY` del servidor (si está definida). Un 401 en 
 - `lockes`: GET / · GET /full?type_id= · GET /:id · POST / · PUT /:id · PATCH /:id/status · DELETE /:id ·
   POST/PUT/DELETE /:id/champions[/:championId] · GET/POST /:id/battles · PUT/DELETE /:id/battles/:battleId
 - `scores`: GET/POST /logs · GET/DELETE /logs/:id · POST /logs/:id/pokemon · PUT /pokemon/:pid ·
-  PATCH /pokemon/:pid/stat {field, delta} · PATCH /pokemon/:pid/dead {is_dead} · PATCH /pokemon/:pid/evolve ·
+  PATCH /pokemon/:pid/stat {field, delta} · PATCH /pokemon/:pid/dead {is_dead, death_cause} · PATCH /pokemon/:pid/evolve ·
   DELETE /pokemon/:pid
 - `legends`: GET / · GET /sources · POST / (upsert por clave) · PUT /image {nickname, evo_line, url | data} · PUT /:id · DELETE /:id
 - `legend-images`: GET /:id (pública, imagen subida de una leyenda)

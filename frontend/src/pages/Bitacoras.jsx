@@ -22,6 +22,8 @@ import Podium from '../components/LogPodium';
 import { teamOf, mvpOf, lockeTypeColor } from '../logUtils';
 
 const MAX_LOGS = 5; // bitácoras en curso por entrenador
+// Atajos para el motivo de muerte (se pueden escribir otros)
+const DEATH_CHIPS = ['Líder de gimnasio', 'Alto Mando', 'Rival', 'Entrenador', 'Pokémon salvaje', 'Golpe crítico', 'Veneno / quemadura', 'Autodestrucción'];
 const low = (t) => (t || '').toLowerCase();
 const mvpName = (pokemon = []) => mvpOf(pokemon)?.nickname || null;
 // Combates ganados por cada entrenador de un Duallocke
@@ -177,6 +179,11 @@ export default function Bitacoras() {
       title: `¿${p.nickname} cayó en combate?`,
       subtitle: where,
       pokemon: p,
+      input: {
+        label: '¿Quién o qué lo derrotó? (opcional)',
+        placeholder: 'Ej. Gyarados de Misty',
+        chips: DEATH_CHIPS,
+      },
       note: <>{lives}{lives && <br />}Se queda en el cementerio y ya no suma kills ni MVP. Si fue un error, lo regresas con <b>💚 Revivir</b>.</>,
       confirmLabel: '💀 Sí, murió',
     } : {
@@ -189,7 +196,7 @@ export default function Bitacoras() {
     });
     if (!ok) return;
     setFate({ kind: dead ? 'death' : 'revive', pokemon: p });
-    api.setScoreDead(p.id, dead).then(merge).then(loadLogs).catch(fail);
+    api.setScoreDead(p.id, dead, dead ? ok.value || null : null).then(merge).then(loadLogs).catch(fail);
   };
 
   const savePokemon = async (form) => {

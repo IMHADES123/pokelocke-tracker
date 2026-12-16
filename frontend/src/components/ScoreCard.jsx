@@ -87,6 +87,7 @@ export default function ScoreCard({ p, onStat, onEdit, onDead, onEvolve, readOnl
             {p.is_dead && <span title="Murió"> 💀</span>}
           </h3>
           <p className="muted">{p.species} <GuideLink species={p.species} /></p>
+          {p.is_dead && p.death_cause && <p className="death-cause" title="Motivo de muerte">⚔️ {p.death_cause}</p>}
           <div className="badges">
             {p.type1 && <TypeBadge name={p.type1} color={p.type1_color} solid />}
             {p.type2 && <TypeBadge name={p.type2} color={p.type2_color} solid />}
