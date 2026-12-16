@@ -1,19 +1,41 @@
 import { useEffect, useState } from 'react';
 import { getTrainers } from '../api';
 import { myName } from '../session';
+import TrainerAvatar from './TrainerAvatar';
 
 const low = (t) => (t || '').trim().toLowerCase();
 let cache = null;
+let pending = null;
+const subs = new Set();
 
-// Lista de perfiles registrados (se pide una sola vez)
+// Vuelve a pedir los perfiles (p. ej. al guardar "Mi perfil") y avisa a todos los que los usan
+export function refreshTrainers() {
+  if (!pending) {
+    pending = getTrainers()
+      .then((t) => { cache = t; subs.forEach((f) => f(t)); return t; })
+      .finally(() => { pending = null; });
+  }
+  return pending;
+}
+
+// Lista de perfiles registrados (se pide una sola vez y se comparte)
 export function useTrainers() {
   const [list, setList] = useState(cache || []);
   useEffect(() => {
-    if (cache) return;
-    getTrainers().then((t) => { cache = t; setList(t); }).catch(() => {});
+    subs.add(setList);
+    if (!cache) refreshTrainers().catch(() => {});
+    return () => { subs.delete(setList); };
   }, []);
   return list;
 }
+
+// Perfil de un entrenador por nombre (o undefined si aún no carga)
+export function useTrainer(name) {
+  const list = useTrainers();
+  return list.find((t) => low(t.name) === low(name));
+}
+// Nombre para mostrar (o el de entrada si no eligió otro)
+export const shownName = (t, fallback = '') => t?.display_name || t?.name || fallback;
 
 // ¿El elemento pasa el filtro? 'all' = todos, si no es el nombre del entrenador
 export const passes = (filter, ...owners) =>
@@ -47,7 +69,9 @@ export default function OwnerFilter({ value, onChange }) {
           aria-pressed={i === index}
           onClick={() => onChange(o.key)}
         >
-          <span className="owner-avatar" style={{ background: o.color }}>{o.ini}</span>
+          {o.key === 'all'
+            ? <span className="owner-avatar" style={{ background: o.color }}>{o.ini}</span>
+            : <TrainerAvatar name={o.key} />}
           {o.label}
         </button>
       ))}

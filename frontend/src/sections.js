@@ -10,4 +10,5 @@ export const SECTIONS = [
   { path: '/historial', label: 'Historial de bitácoras', short: 'Historial', icon: 'clock' },
   { path: '/series', label: 'Series de vidas', short: 'Series', icon: 'heart' },
   { path: '/tipos', label: 'Tabla de tipos', short: 'Tipos', icon: 'grid' },
+  { path: '/perfil', label: 'Mi perfil', short: 'Perfil', icon: 'user' },
 ];

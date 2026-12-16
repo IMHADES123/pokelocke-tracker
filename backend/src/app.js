@@ -4,7 +4,7 @@ const cors = require('cors');
 
 const app = express();
 app.use(cors({ origin: process.env.FRONTEND_URL || true }));
-app.use(express.json({ limit: '3mb' })); // 3 MB: imágenes subidas de leyendas
+app.use(express.json({ limit: '3mb' })); // 3 MB: imágenes subidas de leyendas y fotos de perfil
 
 // Perfiles: /api/auth es público (entrar); todo lo demás exige sesión
 const { requireUser } = require('./middleware/auth');
@@ -12,6 +12,8 @@ app.use('/api/auth', require('./routes/auth'));
 // Imágenes subidas de leyendas: públicas porque las <img> no mandan el token
 const { getLegendImage } = require('./controllers/legendsController');
 app.get('/api/legend-images/:id', getLegendImage);
+// Fotos de perfil: también públicas
+app.get('/api/trainer-photos/:id', require('./controllers/authController').getPhoto);
 app.use('/api', requireUser);
 
 app.use('/api/catalogs', require('./routes/catalogs'));

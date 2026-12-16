@@ -6,5 +6,7 @@ router.get('/trainers', c.listTrainers);
 router.post('/login', c.login);
 router.get('/me', requireUser, c.me);
 router.put('/password', requireUser, c.changePassword);
+router.put('/profile', requireUser, c.updateProfile);
+router.put('/photo', requireUser, c.setPhoto);
 
 module.exports = router;

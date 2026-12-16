@@ -35,13 +35,15 @@ frontend/  React 19 + Vite 8 + React Router 7 (ESM). Lint: oxlint. Despliegue: V
   src/components/ConfirmDialog.jsx  Ventana de confirmación propia (useConfirm → ask({...}) devuelve promesa); reemplaza window.confirm
   src/components/FateScene.jsx  Escenas a pantalla completa: Giratina se lleva al que muere, Ho-Oh revive
   src/components/ZoomImage.jsx  Imagen que se ve en grande al tocarla (Leyendas, bitácora, Hall de la Fama, Administrar)
+  src/components/TrainerAvatar.jsx  Burbuja de un entrenador: su foto de perfil o su inicial sobre su color (úsala siempre)
+  src/trainerSprites.js   Personajes de "Mi perfil" (sprites de entrenador de Pokémon Showdown) y spriteUrl
 database/  SQL sueltos que se aplican a mano, en este orden:
   schema.sql → seed.sql → scores.sql → legends.sql → legends_v2.sql → trainers_v3.sql
   → megalocke_v4.sql → lives_v5.sql → indexes.sql → duallocke_v6.sql
   → unique_keys_v7.sql → champion_position_v8.sql
   → lives_mode_v9.sql → trainers_v10.sql → duel_battles_v11.sql
   → duel_rounds_v12.sql → female_images_v13.sql → legend_images_v14.sql
-  → trainer_colors_v15.sql → death_cause_v16.sql
+  → trainer_colors_v15.sql → death_cause_v16.sql → profile_v17.sql
 ```
 
 Comandos: `cd backend && npm run dev` (nodemon, puerto 4000) · `cd frontend && npm run dev` · `npm run lint`.
@@ -154,6 +156,9 @@ y para eso necesita la `ACCESS_KEY` del servidor (si está definida). Un 401 en 
 
 ## API (todas bajo /api)
 
+- `auth`: GET /trainers (público, con perfil) · POST /login · GET /me · PUT /password · PUT /profile · PUT /photo
+- `trainer-photos`: GET /:id (pública, foto de perfil subida)
+
 - `catalogs`: GET pokemon-types, natures, locke-types · POST locke-types
 - `lockes`: GET / · GET /full?type_id= · GET /:id · POST / · PUT /:id · PATCH /:id/status · DELETE /:id ·
   POST/PUT/DELETE /:id/champions[/:championId] · GET/POST /:id/battles · PUT/DELETE /:id/battles/:battleId
@@ -262,6 +267,18 @@ y para eso necesita la `ACCESS_KEY` del servidor (si está definida). Un 401 en 
   y cementerio desplegable (enlaza a la bitácora o al Historial con `?log=&p=`).
 - `GET /api/series` trae en cada locke `dead` (sus Pokémon muertos). "+ Agregar locke" asigna uno de tus lockes
   sin serie del mismo tipo (`PUT /lockes/:id` con `series_id`). Eliminar va en el menú ⋯.
+
+## Mi perfil (/perfil)
+
+- `pages/Perfil.jsx` + `Perfil.css` (`.pf-*`); se abre tocando tu burbuja de arriba o desde "Más". `?t=Kore` muestra el del otro (solo lectura).
+- `profile_v17.sql`: en `trainers` agrega `display_name` (nombre para mostrar; `name` sigue siendo la llave de todo y no cambia),
+  `title` (frase), `avatar_sprite` (personaje de cuerpo entero), `photo_url` y `buddy_name`/`buddy_image` (compañero, de sus leyendas);
+  tabla `trainer_photos` (bytea, como `legend_images`; el frontend recorta en cuadrado a 256 px WEBP). Si falta el SQL, `/auth/profile`
+  y `/auth/photo` responden 409 con el aviso, y `/auth/trainers` sigue funcionando (`SELECT *`).
+- Color: paleta de 12 + selector libre; al guardar se actualiza la sesión y `refreshTrainers()` (OwnerFilter.jsx) avisa a todos los `useTrainers`.
+- Tarjeta: foto con marco según lockes ganados (bronce 1, plata 3, oro 6, diamante 10), personaje, nombre, frase, compañero, mini ficha
+  (ganados, % victoria, kills, mejor leyenda; `trainerProfile` de stats.js) e insignias (los `ACHIEVEMENTS` logrados). Cambiar contraseña.
+- El personaje sale junto a las victorias en el marcador de los duelos; el nombre para mostrar en la barra de arriba, duelos y perfil.
 
 ## Usuarios y dispositivos
 

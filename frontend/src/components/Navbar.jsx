@@ -1,10 +1,14 @@
 import LockeTypeSelect from './LockeTypeSelect';
 import NavTabs from './NavTabs';
 import Icon from './Icon';
+import { Link } from 'react-router-dom';
 import { getSession, logout } from '../session';
+import TrainerAvatar from './TrainerAvatar';
+import { useTrainer, shownName } from './OwnerFilter';
 
 export default function Navbar({ lockeTypes = [], activeTypeId, onSelect, onAddType }) {
   const me = getSession()?.trainer;
+  const prof = useTrainer(me?.name); // color y foto al día (no los de la sesión guardada)
   return (
     <header className="navbar">
       <div className="brand">
@@ -29,10 +33,10 @@ export default function Navbar({ lockeTypes = [], activeTypeId, onSelect, onAddT
         )}
         {me && (
           <div className="user-chip">
-            <span className="profile-avatar" style={{ background: me.color }} title={me.name}>
-              {me.name[0]?.toUpperCase()}
-            </span>
-            <span className="user-name">{me.name}</span>
+            <Link to="/perfil" className="user-link" title="Mi perfil">
+              <TrainerAvatar name={me.name} className="profile-avatar" color={prof?.color || me.color} />
+              <span className="user-name">{shownName(prof, me.name)}</span>
+            </Link>
             <button className="btn-ghost btn-logout" onClick={logout} aria-label="Salir" title="Salir">
               <Icon name="logout" size={16} />
               <span className="logout-text">Salir</span>

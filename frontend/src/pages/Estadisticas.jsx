@@ -11,6 +11,7 @@ import {
   byIdentity, bySpecies, byElement, duelTable,
   trainerProfile, VERSUS, timeline, deathTiming, lockeDeathList, livesLeft, ACHIEVEMENTS, ACH_CATS, isComeback,
 } from '../stats';
+import TrainerAvatar from '../components/TrainerAvatar';
 
 const FALLBACK = ['#38bdf8', '#3b82f6', '#a855f7', '#14b8a6'];
 const CLOUD = ['#f472b6', '#a78bfa', '#60a5fa', '#34d399', '#fbbf24', '#fb7185'];
@@ -39,7 +40,7 @@ function Section({ title, icon, hint, children, wide, accent }) {
 function Who({ p }) {
   return (
     <span className="stat-who">
-      <span className="profile-avatar small" style={{ background: p.color }}>{p.name[0]?.toUpperCase()}</span>
+      <TrainerAvatar name={p.name} className="profile-avatar small" color={p.color} />
       {p.name}
     </span>
   );
@@ -770,7 +771,7 @@ export default function Estadisticas() {
                   <div className="versus">
                     {s.duel.slice(0, 2).map((d, i) => (
                       <div key={d.name} className={`versus-side ${i ? 'right' : ''}`}>
-                        <span className="profile-avatar" style={{ background: colorOf(d.name) }}>{d.name[0]?.toUpperCase()}</span>
+                        <TrainerAvatar name={d.name} className="profile-avatar" color={colorOf(d.name)} />
                         <span className="versus-name">{d.name}{i === 0 && d.wins > (s.duel[1]?.wins || 0) ? ' 👑' : ''}</span>
                         <strong className="versus-wins">{d.wins}</strong>
                       </div>
