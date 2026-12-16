@@ -14,6 +14,7 @@ const { getLegendImage } = require('./controllers/legendsController');
 app.get('/api/legend-images/:id', getLegendImage);
 // Fotos de perfil: también públicas
 app.get('/api/trainer-photos/:id', require('./controllers/authController').getPhoto);
+app.get('/api/trainer-sprites/:id', require('./controllers/authController').getCustomSprite);
 app.use('/api', requireUser);
 
 app.use('/api/catalogs', require('./routes/catalogs'));

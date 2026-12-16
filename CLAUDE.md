@@ -44,6 +44,7 @@ database/  SQL sueltos que se aplican a mano, en este orden:
   → lives_mode_v9.sql → trainers_v10.sql → duel_battles_v11.sql
   → duel_rounds_v12.sql → female_images_v13.sql → legend_images_v14.sql
   → trainer_colors_v15.sql → death_cause_v16.sql → profile_v17.sql
+  → custom_sprite_v18.sql
 ```
 
 Comandos: `cd backend && npm run dev` (nodemon, puerto 4000) · `cd frontend && npm run dev` · `npm run lint`.
@@ -156,8 +157,8 @@ y para eso necesita la `ACCESS_KEY` del servidor (si está definida). Un 401 en 
 
 ## API (todas bajo /api)
 
-- `auth`: GET /trainers (público, con perfil) · POST /login · GET /me · PUT /password · PUT /profile · PUT /photo
-- `trainer-photos`: GET /:id (pública, foto de perfil subida)
+- `auth`: GET /trainers (público, con perfil) · POST /login · GET /me · PUT /password · PUT /profile · PUT /photo · PUT /sprite
+- `trainer-photos` / `trainer-sprites`: GET /:id (públicas, foto de perfil y personaje propio subidos)
 
 - `catalogs`: GET pokemon-types, natures, locke-types · POST locke-types
 - `lockes`: GET / · GET /full?type_id= · GET /:id · POST / · PUT /:id · PATCH /:id/status · DELETE /:id ·
@@ -278,6 +279,9 @@ y para eso necesita la `ACCESS_KEY` del servidor (si está definida). Un 401 en 
 - Color: paleta de 12 + selector libre; al guardar se actualiza la sesión y `refreshTrainers()` (OwnerFilter.jsx) avisa a todos los `useTrainers`.
 - Tarjeta: foto con marco según lockes ganados (bronce 1, plata 3, oro 6, diamante 10), personaje, nombre, frase, compañero, mini ficha
   (ganados, % victoria, kills, mejor leyenda; `trainerProfile` de stats.js) e insignias (los `ACHIEVEMENTS` logrados). Cambiar contraseña.
+- Personaje propio (`custom_sprite_v18.sql`): subir imagen (máx. 320 px, conserva transparencia; GIF tal cual, tabla
+  `trainer_sprites`) o pegar enlace → `avatar_custom`, y queda elegido con `avatar_sprite = 'custom'`. `characterUrl(t)` en
+  trainerSprites.js da la imagen del personaje (galería o propio).
 - El personaje sale junto a las victorias en el marcador de los duelos; el nombre para mostrar en la barra de arriba, duelos y perfil.
 
 ## Usuarios y dispositivos

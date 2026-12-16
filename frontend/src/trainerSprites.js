@@ -2,11 +2,17 @@
 // Son los sprites de entrenador de Pokémon Showdown; si alguno no carga, la galería lo oculta.
 const BASE = 'https://play.pokemonshowdown.com/sprites/trainers/';
 
-export const spriteUrl = (id) => (id ? `${BASE}${id}.png` : null);
+export const spriteUrl = (id) => (id && id !== 'custom' ? `${BASE}${id}.png` : null);
+export const CUSTOM = 'custom';
+
+// Imagen del personaje de un entrenador: la suya (subida o enlace) si eligió "custom", o la de la galería.
+// sprite permite previsualizar una elección aún sin guardar.
+export const characterUrl = (t, sprite = t?.avatar_sprite) =>
+  sprite === CUSTOM ? (t?.avatar_custom || null) : spriteUrl(sprite);
 
 export const SPRITE_GROUPS = [
   { title: 'Protagonistas', items: [
-    ['red', 'Rojo'], ['leaf', 'Hoja'], ['ethan', 'Eco'], ['lyra', 'Lira'], ['kris', 'Kris'],
+    ['red', 'Rojo'], ['leaf-gen3', 'Hoja'], ['ethan', 'Eco'], ['lyra', 'Lira'], ['kris', 'Kris'],
     ['brendan', 'Bruno'], ['may', 'Aura'], ['lucas', 'Lucas'], ['dawn', 'Maya'],
     ['hilbert', 'Lucho'], ['hilda', 'Liza'], ['nate', 'Nanuk'], ['rosa', 'Rizzo'],
     ['calem', 'Calem'], ['serena', 'Serena'], ['elio', 'Elio'], ['selene', 'Selene'],
@@ -23,7 +29,7 @@ export const SPRITE_GROUPS = [
     ['raihan', 'Roy'], ['elesa', 'Camila'], ['skyla', 'Gerania'],
   ] },
   { title: 'Villanos', items: [
-    ['giovanni', 'Giovanni'], ['archie', 'Aquiles'], ['maxie', 'Magno'], ['cyrus', 'Helio'],
+    ['giovanni', 'Giovanni'], ['archie-gen3', 'Aquiles'], ['maxie-gen3', 'Magno'], ['cyrus', 'Helio'],
     ['ghetsis', 'Ghechis'], ['lysandre', 'Lysson'], ['guzma', 'Guzmán'], ['lusamine', 'Samina'],
   ] },
 ];
@@ -33,5 +39,5 @@ export const spriteName = (id) => {
     const hit = g.items.find(([k]) => k === id);
     if (hit) return hit[1];
   }
-  return id || '';
+  return id === 'custom' ? 'Personalizado' : id || '';
 };

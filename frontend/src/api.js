@@ -59,6 +59,8 @@ export const changePassword = (data) => request('/auth/password', json('PUT', da
 export const updateProfile = (data) => request('/auth/profile', json('PUT', data));
 // Foto de perfil: { data: 'data:image/...' } o { data: null } para quitarla
 export const setProfilePhoto = (data) => request('/auth/photo', json('PUT', { data }));
+// Personaje personalizado: { data } (subida), { url } (enlace) o {} para quitarlo
+export const setCustomSprite = (body) => request('/auth/sprite', json('PUT', body));
 
 // Catálogos
 export const getLockeTypes = () => request('/catalogs/locke-types');

@@ -6,7 +6,7 @@ import TrainerAvatar from '../components/TrainerAvatar';
 import { useTrainers, refreshTrainers, shownName } from '../components/OwnerFilter';
 import { getSession, saveSession, myName } from '../session';
 import { trainerProfile, ACHIEVEMENTS } from '../stats';
-import { SPRITE_GROUPS, spriteUrl, spriteName } from '../trainerSprites';
+import { SPRITE_GROUPS, spriteUrl, spriteName, characterUrl, CUSTOM } from '../trainerSprites';
 import useOnSync from '../useOnSync';
 import './Perfil.css';
 
@@ -62,6 +62,29 @@ async function preparePhoto(file) {
   return webp.startsWith('data:image/webp') ? webp : canvas.toDataURL('image/png');
 }
 
+// Personaje propio: conserva la transparencia y lo deja de máximo 320 px; los GIF van tal cual
+async function prepareSprite(file) {
+  if (!file.type.startsWith('image/')) throw new Error('El archivo no es una imagen');
+  if (file.type === 'image/gif') {
+    if (file.size > 1.5 * 1024 * 1024) throw new Error('El GIF pesa demasiado (máximo 1.5 MB)');
+    return readAsDataURL(file);
+  }
+  const src = await readAsDataURL(file);
+  const img = await new Promise((resolve, reject) => {
+    const i = new Image();
+    i.onload = () => resolve(i);
+    i.onerror = () => reject(new Error('No se pudo abrir la imagen'));
+    i.src = src;
+  });
+  const scale = Math.min(1, 320 / Math.max(img.width, img.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(img.width * scale);
+  canvas.height = Math.round(img.height * scale);
+  canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+  const webp = canvas.toDataURL('image/webp', 0.9);
+  return webp.startsWith('data:image/webp') ? webp : canvas.toDataURL('image/png');
+}
+
 const formOf = (t) => ({
   color: t?.color || '#38bdf8',
   display_name: t?.display_name || '',
@@ -76,7 +99,7 @@ function TrainerCard({ t, f, prof, legends }) {
   const wins = prof?.summary.ganado || 0;
   const frame = frameOf(wins);
   const next = nextFrame(wins);
-  const sprite = spriteUrl(f.avatar_sprite);
+  const sprite = api.imageSrc(characterUrl(t, f.avatar_sprite));
   const best = legends[0];
   const badges = prof
     ? ACHIEVEMENTS.map((a) => ({ ...a, v: a.get(prof) })).filter((a) => a.v >= a.goal).sort((a, b) => b.tier - a.tier)
@@ -161,6 +184,7 @@ export default function Perfil() {
   const [busy, setBusy] = useState(false);
   const [pw, setPw] = useState({ current: '', password: '', again: '' });
   const [pwMsg, setPwMsg] = useState('');
+  const [spriteLink, setSpriteLink] = useState('');
 
   // Al cambiar de entrenador (o llegar sus datos) se carga su perfil en el formulario
   if (t && loadedFor !== t.id) {
@@ -219,6 +243,24 @@ export default function Perfil() {
     catch (err) { setError(err.message); } finally { setBusy(false); }
   };
 
+  // Personaje propio: se guarda al momento y queda elegido
+  const applySprite = async (body) => {
+    setBusy(true); setError(''); setMsg('');
+    try {
+      const updated = await api.setCustomSprite(body);
+      await afterSave(updated);
+      setF((p) => ({ ...p, avatar_sprite: updated.avatar_sprite || '' }));
+      setSpriteLink('');
+      setMsg(updated.avatar_custom ? 'Personaje guardado' : 'Personaje quitado');
+    } catch (err) { setError(err.message); } finally { setBusy(false); }
+  };
+  const uploadSprite = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try { await applySprite({ data: await prepareSprite(file) }); } catch (err) { setError(err.message); }
+  };
+
   const savePassword = async (e) => {
     e.preventDefault();
     setPwMsg('');
@@ -271,6 +313,35 @@ export default function Perfil() {
               <h3>🧍 Personaje</h3>
               <p className="muted">De cuerpo entero en tu tarjeta y junto a tus victorias en los duelos.</p>
               <button type="button" className={`pf-none ${!f.avatar_sprite ? 'on' : ''}`} onClick={() => set('avatar_sprite', '')}>Ninguno</button>
+              <div className="pf-sprite-group">
+                <h4>Tu personaje</h4>
+                <div className="pf-custom-sprite">
+                  {t.avatar_custom && (
+                    <button type="button" className={`pf-sprite-btn ${f.avatar_sprite === CUSTOM ? 'on' : ''}`}
+                      aria-pressed={f.avatar_sprite === CUSTOM} onClick={() => set('avatar_sprite', CUSTOM)}>
+                      <img src={api.imageSrc(t.avatar_custom)} alt="" />
+                      <span>Personalizado</span>
+                    </button>
+                  )}
+                  <div className="pf-custom-tools">
+                    <div className="pf-photo-row">
+                      <label className="btn-primary pf-upload">
+                        {t.avatar_custom ? 'Subir otro' : 'Subir imagen'}
+                        <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={uploadSprite} disabled={busy} hidden />
+                      </label>
+                      {t.avatar_custom && (
+                        <button type="button" className="btn-ghost" disabled={busy} onClick={() => applySprite({})}>Quitar</button>
+                      )}
+                    </div>
+                    <form className="pf-link" onSubmit={(e) => { e.preventDefault(); if (spriteLink.trim()) applySprite({ url: spriteLink.trim() }); }}>
+                      <input value={spriteLink} placeholder="…o pega el enlace de una imagen (https://…)"
+                        onChange={(e) => setSpriteLink(e.target.value)} />
+                      <button type="submit" className="btn-ghost" disabled={busy || !/^https?:\/\//i.test(spriteLink.trim())}>Usar enlace</button>
+                    </form>
+                    <small className="muted">Mejor un PNG o GIF con fondo transparente, de cuerpo entero. Se guarda al momento.</small>
+                  </div>
+                </div>
+              </div>
               {SPRITE_GROUPS.map((g) => (
                 <div key={g.title} className="pf-sprite-group">
                   <h4>{g.title}</h4>

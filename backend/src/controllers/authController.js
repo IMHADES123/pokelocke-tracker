@@ -10,6 +10,7 @@ const publicTrainer = (t) => ({
   display_name: t.display_name || null,
   title: t.title || null,
   avatar_sprite: t.avatar_sprite || null,
+  avatar_custom: t.avatar_custom || null,
   photo_url: t.photo_url || null,
   buddy_name: t.buddy_name || null,
   buddy_image: t.buddy_image || null,
@@ -138,6 +139,64 @@ exports.setPhoto = async (req, res) => {
 exports.getPhoto = async (req, res) => {
   const { rows } = await pool.query('SELECT mime, data FROM trainer_photos WHERE trainer_id = $1', [req.params.id]);
   if (!rows.length) return res.status(404).json({ error: 'Foto no encontrada' });
+  res.set('Content-Type', rows[0].mime);
+  res.set('Cache-Control', 'public, max-age=31536000, immutable');
+  res.send(rows[0].data);
+};
+
+// Personaje personalizado. Body: { data: 'data:image/...' } (subida), { url } (enlace) o {} para quitarlo.
+// Al ponerlo queda elegido (avatar_sprite = 'custom'); al quitarlo, si estaba elegido, queda sin personaje.
+const NEEDS_SQL_18 = 'Falta correr database/custom_sprite_v18.sql en la base de datos';
+exports.setCustomSprite = async (req, res) => {
+  const { data, url: rawUrl } = req.body || {};
+  const url = (rawUrl || '').trim();
+  let upload = null;
+  if (data) {
+    const m = DATA_URL.exec(data);
+    if (!m) return res.status(400).json({ error: 'La imagen debe ser PNG, JPG, WEBP o GIF' });
+    upload = { mime: m[1], bytes: Buffer.from(m[2], 'base64') };
+    if (upload.bytes.length > MAX_PHOTO)
+      return res.status(400).json({ error: 'La imagen pesa demasiado (máximo 1.5 MB)' });
+  } else if (url && (!/^https?:\/\//i.test(url) || url.length > 2000)) {
+    return res.status(400).json({ error: 'El enlace debe empezar con http:// o https://' });
+  }
+  const id = req.user.id;
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    let custom = url || null;
+    if (upload) {
+      await client.query(
+        `INSERT INTO trainer_sprites (trainer_id, mime, data, updated_at) VALUES ($1,$2,$3,NOW())
+         ON CONFLICT (trainer_id) DO UPDATE SET mime = EXCLUDED.mime, data = EXCLUDED.data, updated_at = NOW()`,
+        [id, upload.mime, upload.bytes]
+      );
+      custom = `/api/trainer-sprites/${id}?v=${Date.now()}`;
+    } else {
+      await client.query('DELETE FROM trainer_sprites WHERE trainer_id = $1', [id]);
+    }
+    const { rows } = await client.query(
+      `UPDATE trainers SET avatar_custom = $1,
+              avatar_sprite = CASE WHEN $1::text IS NOT NULL THEN 'custom'
+                                   WHEN avatar_sprite = 'custom' THEN NULL ELSE avatar_sprite END
+        WHERE id = $2 RETURNING *`,
+      [custom, id]
+    );
+    await client.query('COMMIT');
+    res.json(publicTrainer(rows[0]));
+  } catch (e) {
+    await client.query('ROLLBACK');
+    if (['42703', '42P01'].includes(e.code)) return res.status(409).json({ error: NEEDS_SQL_18 });
+    throw e;
+  } finally {
+    client.release();
+  }
+};
+
+// Pública (las <img> no mandan el token)
+exports.getCustomSprite = async (req, res) => {
+  const { rows } = await pool.query('SELECT mime, data FROM trainer_sprites WHERE trainer_id = $1', [req.params.id]);
+  if (!rows.length) return res.status(404).json({ error: 'Imagen no encontrada' });
   res.set('Content-Type', rows[0].mime);
   res.set('Cache-Control', 'public, max-age=31536000, immutable');
   res.send(rows[0].data);

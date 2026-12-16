@@ -82,6 +82,18 @@
 .pf-badge.diamond { --bc: #67e8f9; }
 .pf-badge.more { --bc: #64748b; }
 
+/* Personaje propio */
+.pf-custom-sprite { display: flex; gap: 12px; align-items: flex-start; flex-wrap: wrap; }
+.pf-custom-sprite > .pf-sprite-btn { width: 96px; flex: none; }
+.pf-custom-tools { display: flex; flex-direction: column; gap: 8px; flex: 1; min-width: 240px; }
+.pf-custom-tools .pf-photo-row { margin: 0; }
+.pf-link { display: flex; gap: 8px; }
+.pf-link input {
+  flex: 1; min-width: 0; font: inherit; font-size: 14px; color: var(--text); background: #101016;
+  border: 1px solid #33334a; border-radius: 10px; padding: 9px 12px;
+}
+.pf-link input:focus { outline: none; border-color: var(--sc); }
+
 /* Editor */
 .pf-editor { display: flex; flex-direction: column; gap: 14px; }
 .pf-sec {
