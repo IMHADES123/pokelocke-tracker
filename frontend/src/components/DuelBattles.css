@@ -23,6 +23,14 @@
 .db-side-info { display: flex; flex-direction: column; min-width: 0; }
 .db-side-info b { font-size: 18px; }
 .db-side-info small { font-size: 12px; opacity: .8; }
+.db-side-title { font-size: 12px; font-weight: 700; font-style: italic; opacity: .85; }
+.db-sprite {
+  margin-left: auto; height: 92px; margin-block: -16px; image-rendering: pixelated;
+  filter: drop-shadow(0 4px 6px #0006);
+}
+.db-side.right .db-sprite { margin-left: 0; margin-right: auto; transform: scaleX(-1); }
+.db-sprite + .db-side-num { margin-left: 4px; }
+.db-side.right .db-sprite + .db-side-num { margin-right: 4px; }
 .db-side-num { margin-left: auto; font-family: var(--heading); font-size: 48px; line-height: 1; }
 .db-side.right .db-side-num { margin-left: 0; margin-right: auto; }
 .db-vs { display: grid; place-items: center; padding: 0 14px; background: #0d0d12; color: #f97316; font-weight: 900; font-size: 20px; }
@@ -92,6 +100,7 @@
 @media (max-width: 760px) {
   .db-side { padding: 12px; gap: 8px; }
   .db-side .db-av { display: none; }
+  .db-sprite { height: 64px; margin-block: -10px; }
   .db-side-info b { font-size: 15px; }
   .db-side-num { font-size: 36px; }
   .db-vs { padding: 0 8px; font-size: 15px; }

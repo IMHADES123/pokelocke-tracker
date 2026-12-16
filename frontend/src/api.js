@@ -55,6 +55,10 @@ const json = (method, body) => ({ method, body: JSON.stringify(body) });
 export const getTrainers = () => request('/auth/trainers');
 export const login = (data) => request('/auth/login', json('POST', data));
 export const changePassword = (data) => request('/auth/password', json('PUT', data));
+// Mi perfil: { color, display_name, title, avatar_sprite, buddy_name, buddy_image }
+export const updateProfile = (data) => request('/auth/profile', json('PUT', data));
+// Foto de perfil: { data: 'data:image/...' } o { data: null } para quitarla
+export const setProfilePhoto = (data) => request('/auth/photo', json('PUT', { data }));
 
 // Catálogos
 export const getLockeTypes = () => request('/catalogs/locke-types');

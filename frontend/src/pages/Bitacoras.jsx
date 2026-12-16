@@ -20,6 +20,7 @@ import useOnSync from '../useOnSync';
 import useFocusPokemon from '../useFocusPokemon';
 import Podium from '../components/LogPodium';
 import { teamOf, mvpOf, lockeTypeColor } from '../logUtils';
+import TrainerAvatar from '../components/TrainerAvatar';
 
 const MAX_LOGS = 5; // bitácoras en curso por entrenador
 // Atajos para el motivo de muerte (se pueden escribir otros)
@@ -472,7 +473,7 @@ export default function Bitacoras() {
                     return (
                       <div key={s.trainer} className={`dual-side ${i ? 'right' : 'left'}`}>
                         <div className="dual-name">
-                          <span className="owner-avatar big" style={{ background: colorOf(s.trainer) }}>{s.trainer[0]?.toUpperCase()}</span>
+                          <TrainerAvatar name={s.trainer} className="owner-avatar big" />
                           <strong>{s.trainer}</strong>
                         </div>
                         {s.log ? (

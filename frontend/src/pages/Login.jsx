@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { getTrainers, login } from '../api';
 import { saveSession } from '../session';
+import TrainerAvatar from '../components/TrainerAvatar';
 
 // Pantalla de entrada: eliges tu perfil y pones tu contraseña.
 // La primera vez que entras, esa contraseña queda guardada como la tuya.
@@ -53,7 +54,7 @@ export default function Login({ onLogin }) {
               style={{ '--profile': t.color }}
               onClick={() => { setPicked(t); setError(''); setPassword(''); }}
             >
-              <span className="profile-avatar">{t.name[0]?.toUpperCase()}</span>
+              <TrainerAvatar name={t.name} className="profile-avatar" />
               <span>{t.name}</span>
             </button>
           ))}

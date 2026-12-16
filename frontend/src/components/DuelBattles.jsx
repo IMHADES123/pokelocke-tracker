@@ -3,7 +3,9 @@ import * as api from '../api';
 import Modal from './Modal';
 import { useConfirm } from './ConfirmDialog';
 import { isMine } from '../session';
-import { useTrainers } from './OwnerFilter';
+import { useTrainers, shownName } from './OwnerFilter';
+import TrainerAvatar from './TrainerAvatar';
+import { spriteUrl } from '../trainerSprites';
 import './DuelBattles.css';
 
 const LAST = 5; // combates en la racha "Últimos"
@@ -48,10 +50,14 @@ const useColorOf = () => {
   const list = useTrainers();
   return (n) => list.find((t) => low(t.name) === low(n))?.color || FALLBACK[low(n)] || '#94a3b8';
 };
+// Burbuja del entrenador (su foto si tiene) con su color
 const Avatar = ({ name, color, size = 26 }) => (
-  <span className="db-av" style={{ '--c': color, width: size, height: size, fontSize: Math.round(size * 0.45) }}>
-    {name?.[0]?.toUpperCase()}
-  </span>
+  <TrainerAvatar
+    name={name}
+    className="db-av"
+    color={color}
+    style={{ '--c': color, width: size, height: size, fontSize: Math.round(size * 0.45) }}
+  />
 );
 
 // Una pelea: quién la ganó (botones con el color de cada entrenador) y cuántos le quedaron vivos (Pokébolas)
@@ -157,6 +163,8 @@ export default function DuelBattles({ lockeId }) {
   const [confirmUi, ask] = useConfirm();
   const [error, setError] = useState('');
   const colorOf = useColorOf();
+  const trainerList = useTrainers();
+  const profileOf = (n) => trainerList.find((t) => low(t.name) === low(n));
 
   const load = () =>
     api.getBattles(lockeId).then((d) => { setData(d); setError(''); }).catch((e) => setError(e.message));
@@ -202,15 +210,24 @@ export default function DuelBattles({ lockeId }) {
   // Marcador de cada combate visto como "t1 X - Y t2"
   const roundsOf = (b, t) => (b.winner.toLowerCase() === t.toLowerCase() ? 2 : b.loser_rounds);
 
+  // Lado del marcador: burbuja, nombre para mostrar, su personaje (si eligió uno) junto a sus victorias
   const side = (t, right) => {
     const r = table.find((x) => x.name === t);
+    const prof = profileOf(t);
+    const sprite = spriteUrl(prof?.avatar_sprite);
     return (
       <div className={`db-side ${right ? 'right' : ''}`} style={{ '--c': colorOf(t) }}>
-        <Avatar name={t} color={colorOf(t)} size={44} />
+        <TrainerAvatar name={t} className="db-av" color="#0b1220"
+          style={{ '--c': colorOf(t), width: 44, height: 44, fontSize: 20 }} />
         <div className="db-side-info">
-          <b>{leader === t && '👑 '}{t}</b>
+          <b>{leader === t && '👑 '}{shownName(prof, t)}</b>
+          {prof?.title && <span className="db-side-title">{prof.title}</span>}
           <small>{r?.g || 0} victoria{r?.g === 1 ? '' : 's'} · {r?.w20 || 0} de 2-0</small>
         </div>
+        {sprite && (
+          <img className="db-sprite" src={sprite} alt="" loading="lazy"
+            onError={(e) => { e.currentTarget.style.display = 'none'; }} />
+        )}
         <strong className="db-side-num">{wins(t)}</strong>
       </div>
     );

@@ -3,6 +3,7 @@ import { useTrainers } from './OwnerFilter';
 import { myName } from '../session';
 import { lockeTypeColor } from '../logUtils';
 import { FormSection, Stepper } from './FormParts';
+import TrainerAvatar from './TrainerAvatar';
 
 const STATUS = [
   { key: 'en_curso', icon: '⏳', label: 'En curso' },
@@ -112,14 +113,14 @@ export default function LockeForm({ initial, lockeTypes, series = [], onSave, on
       <FormSection icon="👥" title={isDual ? 'Entrenadores' : 'Entrenador'} tone="blue">
         <div className="lk-trainers">
           <span className="lk-trainer on" style={{ '--oc': colorOf(f.trainer) }}>
-            <span className="owner-avatar" style={{ background: colorOf(f.trainer) }}>{f.trainer[0]?.toUpperCase()}</span>
+            <TrainerAvatar name={f.trainer} color={colorOf(f.trainer)} />
             {f.trainer}
           </span>
           {isDual && <span className="lk-vs" aria-hidden="true">+</span>}
           {isDual && partners.map((t) => (
             <button key={t.id} type="button" className={`lk-trainer ${f.trainer2 === t.name ? 'on' : ''}`} style={{ '--oc': t.color }}
               aria-pressed={f.trainer2 === t.name} onClick={() => setF((p) => ({ ...p, trainer2: t.name }))}>
-              <span className="owner-avatar" style={{ background: t.color }}>{t.name[0]?.toUpperCase()}</span>
+              <TrainerAvatar name={t.name} />
               {t.name}
             </button>
           ))}

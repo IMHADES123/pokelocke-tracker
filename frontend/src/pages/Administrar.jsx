@@ -15,6 +15,7 @@ import { useTrainers } from '../components/OwnerFilter';
 import { lockeTypeColor, norm } from '../logUtils';
 import { useConfirm } from '../components/ConfirmDialog';
 import './Administrar.css';
+import TrainerAvatar from '../components/TrainerAvatar';
 
 const STATUS = {
   en_curso: { label: 'En curso', icon: '⏳' },
@@ -245,7 +246,7 @@ export default function Administrar() {
                         const champs = champsOf(l, t);
                         return (
                           <div key={t} className="ad-team">
-                            <span className="owner-avatar" style={{ background: colorOf(t) }} title={t}>{t[0]?.toUpperCase()}</span>
+                            <TrainerAvatar name={t} title={t} />
                             <span className="ad-sprites">
                               {Array.from({ length: MAX_CHAMPIONS }, (_, i) => {
                                 const c = champs[i];
@@ -291,7 +292,7 @@ export default function Administrar() {
                   return (
                     <div key={t} className="ad-panel" style={{ '--owner': colorOf(t) }}>
                       <div className="ad-panel-head">
-                        <span className="owner-avatar" style={{ background: colorOf(t) }}>{t[0]?.toUpperCase()}</span>
+                        <TrainerAvatar name={t} />
                         <strong>{dual ? `Hall de la Fama de ${t}` : 'Hall de la Fama'}</strong>
                         <span className="ad-balls" aria-label={`${champs.length} de ${MAX_CHAMPIONS} campeones`}>
                           {Array.from({ length: MAX_CHAMPIONS }, (_, i) => <span key={i} className={`meter-ball ${i < champs.length ? 'on' : ''}`} />)}
