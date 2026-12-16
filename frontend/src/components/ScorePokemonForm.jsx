@@ -16,6 +16,7 @@ export default function ScorePokemonForm({ initial, pokemonTypes, onSave, onCanc
     assists: initial?.assists ?? 0,
     mvps: initial?.mvps ?? 0,
     shiny: initial?.shiny || false,
+    death_cause: initial?.death_cause || '',
   });
   // Especie + género + shiny para los que ya se cargaron imagen y tipos; si al guardar no coincide
   // (p. ej. sin internet), se completan solos con PokéAPI al sincronizar
@@ -145,6 +146,13 @@ export default function ScorePokemonForm({ initial, pokemonTypes, onSave, onCanc
           <Stepper icon="🤝" label="Asistencias" value={f.assists} onChange={setNum('assists')} disabled={frozen} />
           <Stepper icon="⭐" label="MVP" value={f.mvps} onChange={setNum('mvps')} disabled={frozen} />
         </div>
+        {initial?.is_dead && (
+          <label className="fp-field">
+            <span className="fp-label">💀 ¿Quién o qué lo derrotó?</span>
+            <input type="text" maxLength={120} placeholder="Ej. Gyarados de Misty" value={f.death_cause}
+              onChange={(e) => setF((x) => ({ ...x, death_cause: e.target.value }))} />
+          </label>
+        )}
         {frozen && (
           <p className="form-msg">
             {initial?.is_dead ? 'Está muerto' : 'Es del Historial'}: puedes cambiar nombre, especie,

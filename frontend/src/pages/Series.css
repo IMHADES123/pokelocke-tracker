@@ -120,3 +120,4 @@
 @media (prefers-reduced-motion: reduce) {
   .sr-h.alive, .sr-ring-fill, .sr-state.danger, .sr-stop.en_curso .sr-node { animation: none; }
 }
+.sr-tomb-cause { font-size: 10.5px; color: #fca5a5; text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

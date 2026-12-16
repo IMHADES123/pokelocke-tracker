@@ -641,6 +641,28 @@ export default function Estadisticas() {
               />
             </Section>
 
+            <Section title="Los verdugos" icon="⚔️" hint="Quién o qué se llevó a más Pokémon (el motivo que se escribe al tocar 💀 Murió).">
+              {(() => {
+                const m = new Map();
+                s.pokemon.filter((p) => p.is_dead && p.death_cause).forEach((p) => {
+                  const k = low(p.death_cause.trim());
+                  if (!m.has(k)) m.set(k, { key: k, label: p.death_cause.trim(), value: 0, victims: [] });
+                  const g = m.get(k);
+                  g.value++;
+                  g.victims.push(p.nickname);
+                });
+                const list = [...m.values()].sort((x, y) => y.value - x.value).slice(0, 10);
+                return (
+                  <BarList empty="Aún no hay motivos de muerte registrados."
+                    items={list.map((g) => ({
+                      ...g, color: '#b91c1c', display: `💀 ${g.value}`,
+                      sub: g.victims.slice(0, 3).join(', ') + (g.victims.length > 3 ? '…' : ''),
+                      title: `${g.label}: ${g.victims.join(', ')}`,
+                    }))} />
+                );
+              })()}
+            </Section>
+
             <Section title="Especies más resistentes" icon="🛡️" hint="Con 2 o más registros, las que más sobreviven.">
               <SpriteCards variant="small"
                 empty="Hace falta registrar una especie al menos 2 veces."

@@ -137,7 +137,8 @@ export const addScorePokemon = (logId, data) => change({ kind: 'add', logId, dat
 export const updateScorePokemon = (id, data) => change({ kind: 'update', pid: id, data });
 export const changeScoreStat = (id, field, delta) =>
   change({ kind: 'stat', pid: id, data: { field, delta } });
-export const setScoreDead = (id, is_dead) => change({ kind: 'dead', pid: id, data: { is_dead } });
+export const setScoreDead = (id, is_dead, death_cause = null) =>
+  change({ kind: 'dead', pid: id, data: { is_dead, death_cause: is_dead ? death_cause : null } });
 export const evolveScorePokemon = (id, data) => change({ kind: 'evolve', pid: id, data });
 export const deleteScorePokemon = (id) => change({ kind: 'delete', pid: id });
 

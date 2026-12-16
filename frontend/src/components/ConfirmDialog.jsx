@@ -12,6 +12,7 @@ import './ConfirmDialog.css';
 //   pokemon: ficha a mostrar (image_url, nickname, species, type1/_color, type2/_color, shiny, kills…)
 //   facts: [{ value, label }]   team: [pokemon]   intro: texto antes de los datos
 //   note: texto o JSX en un recuadro;  noteTone: 'danger' | 'warn' | 'good' | 'info'
+//   input: { label, placeholder, chips, maxLength } → un campo opcional; al confirmar ask() devuelve { value }
 export function useConfirm() {
   const [req, setReq] = useState(null);
   const ask = useCallback((opts) => new Promise((resolve) => setReq({ ...opts, resolve })), []);
@@ -51,10 +52,12 @@ function PokeRow({ p, tone }) {
 }
 
 export default function ConfirmDialog({
-  tone = 'danger', icon, title, subtitle, intro, pokemon, facts, team, note, noteTone,
+  tone = 'danger', icon, title, subtitle, intro, pokemon, facts, team, note, noteTone, input,
   confirmLabel = 'Confirmar', cancelLabel = 'Cancelar', onClose,
 }) {
   const cancelRef = useRef(null);
+  const [value, setValue] = useState('');
+  const confirm = () => onClose(input ? { value: value.trim() } : true);
   const close = useRef(onClose);
   useEffect(() => { close.current = onClose; });
 
@@ -106,11 +109,28 @@ export default function ConfirmDialog({
               {team.length > 12 && <span className="cd-more">+{team.length - 12}</span>}
             </div>
           )}
+          {input && (
+            <div className="cd-input">
+              <label htmlFor="cd-field">{input.label}</label>
+              <input id="cd-field" type="text" value={value} maxLength={input.maxLength || 120}
+                placeholder={input.placeholder} autoComplete="off"
+                onChange={(e) => setValue(e.target.value)}
+                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); confirm(); } }} />
+              {input.chips?.length > 0 && (
+                <div className="cd-chips">
+                  {input.chips.map((c) => (
+                    <button key={c} type="button" className={`cd-chip ${value === c ? 'on' : ''}`}
+                      onClick={() => setValue(value === c ? '' : c)}>{c}</button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
           {note && <div className={`cd-note ${noteTone || (tone === 'revive' ? 'good' : tone === 'win' ? 'info' : 'danger')}`}>{note}</div>}
         </div>
         <footer className="cd-actions">
           <button ref={cancelRef} type="button" className="cd-btn ghost" onClick={() => onClose(false)}>{cancelLabel}</button>
-          <button type="button" className="cd-btn go" onClick={() => onClose(true)}>{confirmLabel}</button>
+          <button type="button" className="cd-btn go" onClick={confirm}>{confirmLabel}</button>
         </footer>
       </div>
     </div>,

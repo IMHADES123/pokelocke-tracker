@@ -12,7 +12,7 @@ exports.getStats = async (req, res) => {
       ORDER BY l.created_at, l.id`),
     pool.query(`
       SELECT p.id, p.nickname, p.species, COALESCE(p.evo_line, lower(p.species)) AS evo_line,
-             p.image_url, p.kills, p.assists, p.mvps, p.is_dead, p.shiny, p.died_at, p.created_at,
+             p.image_url, p.kills, p.assists, p.mvps, p.is_dead, p.shiny, p.died_at, to_jsonb(p)->>'death_cause' AS death_cause, p.created_at,
              (p.kills + p.assists * 0.5 + p.mvps * 3)::float AS score,
              t1.name AS type1, t1.color AS type1_color, t2.name AS type2, t2.color AS type2_color,
              s.id AS log_id, s.locke_id, s.trainer

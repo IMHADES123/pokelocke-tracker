@@ -17,7 +17,7 @@ exports.getSeries = async (req, res) => {
   const ids = series.flatMap((s) => s.lockes.map((l) => l.id));
   if (!ids.length) return res.json(series);
   const { rows } = await pool.query(`
-    SELECT p.id, p.nickname, p.species, p.image_url, p.died_at, p.log_id, sl.locke_id
+    SELECT p.id, p.nickname, p.species, p.image_url, p.died_at, to_jsonb(p)->>'death_cause' AS death_cause, p.log_id, sl.locke_id
     FROM score_pokemon p JOIN score_logs sl ON sl.id = p.log_id
     WHERE p.is_dead AND sl.locke_id = ANY($1::int[])
     ORDER BY p.died_at NULLS LAST, p.id`, [ids]);

@@ -165,6 +165,16 @@ exports.updatePokemon = async (req, res) => {
        kills || 0, assists || 0, mvps || 0, !!shiny, req.params.pid]
     );
     if (!rows.length) return res.status(404).json({ error: 'No encontrado' });
+    // Editar ficha de un muerto: también se puede corregir su motivo de muerte
+    if (st.is_dead && req.body.death_cause !== undefined) {
+      try {
+        const r = await pool.query('UPDATE score_pokemon SET death_cause = $1 WHERE id = $2 RETURNING death_cause',
+          [causeOf(req.body.death_cause), req.params.pid]);
+        rows[0].death_cause = r.rows[0]?.death_cause ?? null;
+      } catch (e) {
+        if (!noCauseColumn(e)) throw e;
+      }
+    }
     res.json(rows[0]);
   } catch (err) {
     if (err.code === '23505') return res.status(409).json({ error: dupMsg(nickname, line) });
@@ -195,18 +205,35 @@ exports.changeStat = async (req, res) => {
   res.json(rows[0]);
 };
 
-// Marcar muerto / revivir
+// Motivo de muerte ("Gyarados de Misty"): texto libre, opcional, máx. 120
+const causeOf = (v) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, 120) : null);
+// Si aún no se corrió death_cause_v16.sql la columna no existe (42703): se guarda sin motivo
+const noCauseColumn = (err) => err.code === '42703';
+
+// Marcar muerto / revivir (al morir puede llevar death_cause; al revivir se borra)
 exports.setDead = async (req, res) => {
   const dead = !!req.body.is_dead;
   const st = await pokeState(req.params.pid);
   if (!st) return res.status(404).json({ error: 'No encontrado' });
   if (st.status !== 'en_curso') return res.status(400).json(CLOSED);
-  const { rows } = await pool.query(
-    `UPDATE score_pokemon
-     SET is_dead = $1::boolean, died_at = CASE WHEN $1::boolean THEN NOW() ELSE NULL END
-     WHERE id = $2 RETURNING *, ${SCORE_SQL}`,
-    [dead, req.params.pid]
-  );
+  const cause = dead ? causeOf(req.body.death_cause) : null;
+  let rows;
+  try {
+    ({ rows } = await pool.query(
+      `UPDATE score_pokemon
+       SET is_dead = $1::boolean, died_at = CASE WHEN $1::boolean THEN NOW() ELSE NULL END, death_cause = $3
+       WHERE id = $2 RETURNING *, ${SCORE_SQL}`,
+      [dead, req.params.pid, cause]
+    ));
+  } catch (err) {
+    if (!noCauseColumn(err)) throw err;
+    ({ rows } = await pool.query(
+      `UPDATE score_pokemon
+       SET is_dead = $1::boolean, died_at = CASE WHEN $1::boolean THEN NOW() ELSE NULL END
+       WHERE id = $2 RETURNING *, ${SCORE_SQL}`,
+      [dead, req.params.pid]
+    ));
+  }
   if (!rows.length) return res.status(404).json({ error: 'No encontrado' });
   res.json(rows[0]);
 };
