@@ -165,6 +165,7 @@ for (const r of evo) {
 // "Subir de nivel" solo cuando no hay otra cosa más precisa
 for (const k of Object.keys(evoOf)) if (evoOf[k].length > 1) evoOf[k] = evoOf[k].filter((t) => t !== 'Subir de nivel');
 
+const pokeById = Object.fromEntries(pokemon.map((p) => [p.id, p]));
 const outPokemon = species.map((s) => {
   const pid = defaultPoke[s.id];
   return {
@@ -172,6 +173,7 @@ const outPokemon = species.map((s) => {
     g: Number(s.generation_id),
     t: (typesOf[pid] || []).sort((a, b) => a[0] - b[0]).map((x) => x[1]),
     s: statsOf[pid] || [],
+    al: num(pokeById[pid]?.height), pe: num(pokeById[pid]?.weight), // altura en dm y peso en hg (Pokédle)
     h: (abilOf[pid] || []).sort((a, b) => a[0] - b[0]).map((x) => (x[2] ? -x[1] : x[1])), // negativa = oculta
     f: num(s.evolves_from_species_id),
     c: Number(s.evolution_chain_id),

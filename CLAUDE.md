@@ -25,7 +25,8 @@ frontend/  React 19 + Vite 8 + React Router 7 (ESM). Lint: oxlint. Despliegue: V
   src/pokeapi.js          Autocompletar (imagen normal/shiny, tipos, habilidad) y evoluciones
   src/sections.js         Secciones del menú (main = pestaña en PC, mobile = barra de abajo en celular, el resto en "Más")
   src/components/NavTabs.jsx  Pestañas con íconos (PC) y barra fija abajo (celular, ≤760 px); Icon.jsx = íconos SVG
-  src/pages/*.jsx         Login, Mostrar, Administrar, Bitacoras, Historial, Leyendas, Series, TablaTipos, Guia, Estadisticas
+  src/pages/*.jsx         Login, Mostrar, Administrar, Bitacoras, Historial, Leyendas, Series, TablaTipos, Guia, Estadisticas, Minijuegos
+  src/minijuegos.js       Minijuegos: día de México, Pokémon del día con semilla, pistas del Pokédle, preguntas del quiz, marcador
   src/stats.js            Cálculos de Estadísticas (resumen, por tipo/juego, cementerio, supervivencia, combates)
   src/components/Charts.jsx  Gráficas sin librerías (CSS/SVG): Tile, StackedBar, BarList, Donut, Legend
   src/data/typeChart.js   Tabla de efectividad de tipos (estática, Gen 6+), usada por /tipos y /guia
@@ -44,7 +45,7 @@ database/  SQL sueltos que se aplican a mano, en este orden:
   → lives_mode_v9.sql → trainers_v10.sql → duel_battles_v11.sql
   → duel_rounds_v12.sql → female_images_v13.sql → legend_images_v14.sql
   → trainer_colors_v15.sql → death_cause_v16.sql → profile_v17.sql
-  → custom_sprite_v18.sql
+  → custom_sprite_v18.sql → minigames_v19.sql
 ```
 
 Comandos: `cd backend && npm run dev` (nodemon, puerto 4000) · `cd frontend && npm run dev` · `npm run lint`.
@@ -170,6 +171,7 @@ y para eso necesita la `ACCESS_KEY` del servidor (si está definida). Un 401 en 
 - `legend-images`: GET /:id (pública, imagen subida de una leyenda)
 - `series`: GET / (cada locke con `dead`) · POST / · PUT /:id · DELETE /:id
 - `stats`: GET / (lockes, pokemon de bitácoras, champions y battles en filas compactas; el frontend agrupa)
+- `minigames`: GET / ({ today, results }; sin la tabla manda `missing`) · POST / {game, day?, won, attempts, score, detail} (diario repetido → 409)
 
 ## Hall de la Fama (/, página Mostrar)
 
@@ -355,6 +357,23 @@ y para eso necesita la `ACCESS_KEY` del servidor (si está definida). Un 401 en 
   "Cuidado con" (débiles la mitad o más) y "Nadie lo resiste".
 - Mi ataque: hasta 4 tipos de movimiento; cada tipo rival cuenta con el mejor (×2 / ×1 / ×½ / ×0) y "pegas ×2 a N de 18".
 - Tabla completa con leyenda, fila y columna resaltadas al pasar o tocar, y columna de tipos fija.
+
+## Minijuegos (/minijuegos)
+
+- `pages/Minijuegos.jsx` + `Minijuegos.css` (`.mj-*`, cada juego con su color en `--gc`); juegos en `components/MjPokedle.jsx`,
+  `MjSilueta.jsx` (diario `MjSiluetaDia` e infinito `MjSilueta`), `MjQuiz.jsx`, piezas en `MjParts.jsx` y `MjResult.jsx`.
+  `?j=pokedle|silueta_dia|silueta|quiz_tipos` abre un juego. Pestaña "Juegos" en PC; en celular va en "Más".
+- Portada: tablero "Hades vs Kore" (duelos diarios = cada reto que jugaron los dos, gana quien acertó en menos intentos;
+  rachas, retos ganados y récords), tarjetas de "Retos del día" y "Siempre disponibles", cuenta regresiva.
+- **Diarios** (iguales para los dos, cambian a medianoche de México, `dayKey`): Pokédle (8 intentos; pistas tipo 1/2,
+  generación, altura y peso en verde/amarillo/rojo con ↑↓; altura `al` en dm y peso `pe` en hg del índice de la Guía)
+  y Silueta del día (3 intentos escribiendo; pistas: tipo, luego generación e inicial). El Pokémon sale de
+  `dailyPokemon(g, juego, día)` (semilla). Lo del otro se ve como cuadritos solo cuando terminas el tuyo.
+- **Infinitos** con 3 vidas: ¿Quién es ese Pokémon? (4 opciones, filtro de generaciones en `pl_mj_gens`) y Quiz de tipos
+  (súper eficaz, resiste, inmune, multiplicador, y ×4/×¼ contra Pokémon reales). Se guarda el puntaje al perder (si > 0).
+- `minigames_v19.sql`: tabla `minigame_results` (una fila por partida; diarios únicos por entrenador + juego + día).
+  El reto a medias se guarda en el dispositivo (`pl_mj:<entrenador>:<juego>:<día>`); sin internet la partida queda en
+  `pl_mj_pending` y se sube al volver a abrir Minijuegos.
 
 ## Convenciones
 
