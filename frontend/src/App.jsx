@@ -12,6 +12,7 @@ import TablaTipos from './pages/TablaTipos';
 import Guia from './pages/Guia';
 import Estadisticas from './pages/Estadisticas';
 import Perfil from './pages/Perfil';
+import Minijuegos from './pages/Minijuegos';
 import OfflineBar from './components/OfflineBar';
 
 export default function App() {
@@ -33,6 +34,7 @@ export default function App() {
         <Route path="/guia" element={<Guia />} />
         <Route path="/estadisticas" element={<Estadisticas />} />
         <Route path="/perfil" element={<Perfil />} />
+        <Route path="/minijuegos" element={<Minijuegos />} />
       </Routes>
       <footer className="footer">
         © 2026 PokéLocke Tracker — Diseñado para entrenadores de élite.

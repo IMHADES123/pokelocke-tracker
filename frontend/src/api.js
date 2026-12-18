@@ -164,6 +164,10 @@ export const setLockeStatus = (id, status) =>
 // Series (vidas compartidas)
 // Estadísticas (todo lo registrado, en filas compactas)
 export const getStats = () => request('/stats');
+
+// Minijuegos: { today, results: [...] } y guardar una partida terminada { game, day?, won, attempts, score, detail }
+export const getMinigames = () => request('/minigames');
+export const saveMinigame = (data) => request('/minigames', json('POST', data));
 export const getSeries = () => request('/series');
 export const createSeries = (data) => request('/series', json('POST', data));
 export const updateSeries = (id, data) => request(`/series/${id}`, json('PUT', data));

@@ -2476,3 +2476,9 @@ a.lg-feat:hover { border-color: var(--fc); transform: translateX(2px); }
 /* Foto de perfil dentro de cualquier burbuja de entrenador (TrainerAvatar) */
 .has-photo { overflow: hidden; padding: 0; }
 .has-photo > img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; display: block; }
+
+/* Con la pestaña de Minijuegos: en pantallas medianas las pestañas se compactan para caber en una fila */
+@media (min-width: 761px) and (max-width: 1440px) {
+  .nav-tabs { gap: 2px; }
+  .nav-tab { padding: 9px 10px; gap: 6px; }
+}

@@ -6,6 +6,7 @@ export const SECTIONS = [
   { path: '/leyendas', label: 'Leyendas', short: 'Leyendas', icon: 'star', main: true, mobile: true },
   { path: '/estadisticas', label: 'Estadísticas', short: 'Estadísticas', icon: 'chart', main: true },
   { path: '/guia', label: 'Guía Pokémon', short: 'Guía', icon: 'search', main: true, mobile: true, online: true }, // solo con internet
+  { path: '/minijuegos', label: 'Minijuegos', short: 'Juegos', icon: 'game', main: true },
   { path: '/admin', label: 'Administrar', short: 'Administrar', icon: 'settings' },
   { path: '/historial', label: 'Historial de bitácoras', short: 'Historial', icon: 'clock' },
   { path: '/series', label: 'Series de vidas', short: 'Series', icon: 'heart' },
