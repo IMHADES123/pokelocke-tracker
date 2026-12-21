@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { warmCache } from './api';
 import { Routes, Route } from 'react-router-dom';
 import Mostrar from './pages/Mostrar';
 import Administrar from './pages/Administrar';
@@ -17,6 +18,11 @@ import OfflineBar from './components/OfflineBar';
 
 export default function App() {
   const [session, setSession] = useState(getSession);
+
+  // Guarda en el dispositivo lo necesario para usar la app sin internet
+  useEffect(() => {
+    if (session?.token) warmCache();
+  }, [session?.token]);
 
   if (!session?.token) return <Login onLogin={setSession} />;
 

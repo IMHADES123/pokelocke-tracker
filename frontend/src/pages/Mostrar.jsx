@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { getLockeTypes, getLockesFull, createLockeType } from '../api';
+import useOnSync from '../useOnSync';
 import { lockeTypeColor } from '../logUtils';
 import Navbar from '../components/Navbar';
 import ChampionCard from '../components/ChampionCard';
@@ -144,6 +145,10 @@ export default function Mostrar() {
       .catch((e) => setError(e.message));
   }, []);
 
+  // Al subir cambios hechos sin conexión o llegar datos nuevos, se vuelve a cargar
+  const [reload, setReload] = useState(0);
+  useOnSync(() => setReload((n) => n + 1));
+
   // Un solo endpoint devuelve todos los lockes del tipo con sus campeones
   useEffect(() => {
     if (!activeTypeId) return;
@@ -152,7 +157,7 @@ export default function Mostrar() {
       .then((full) => { if (!cancelled) setLockes(full); })
       .catch((e) => setError(e.message));
     return () => { cancelled = true; };
-  }, [activeTypeId]);
+  }, [activeTypeId, reload]);
 
   const [typeModal, setTypeModal] = useState(false);
 

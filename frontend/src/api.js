@@ -33,17 +33,34 @@ async function send(path, options = {}) {
   return res.json();
 }
 
-// Las lecturas se guardan en el dispositivo; sin conexión se devuelve lo último guardado
+// Las lecturas se guardan en el dispositivo. Si ya hay copia se devuelve al instante y se revisa el
+// servidor por detrás (si cambió algo, las páginas recargan); sin copia se espera al servidor.
 async function request(path, options = {}) {
-  if (options.method && options.method !== 'GET') return send(path, options);
+  if (options.method && options.method !== 'GET') {
+    const res = await send(path, options);
+    offline.markWrite();
+    return res;
+  }
+  const cached = offline.readCache(path);
+  // (los perfiles / inicio de sesión siempre van al servidor primero)
+  if (cached !== null && !offline.recentWrite() && !path.startsWith('/auth/')) {
+    if (offline.shouldRevalidate(path)) {
+      send(path, options)
+        .then((data) => {
+          offline.setOnline(true);
+          if (offline.writeCache(path, data)) offline.announceFresh();
+        })
+        .catch((e) => { if (e.offline) offline.setOnline(false); });
+    }
+    return cached;
+  }
   try {
     const data = await send(path, options);
     offline.writeCache(path, data);
     offline.setOnline(true);
     return data;
   } catch (e) {
-    const cached = e.offline ? offline.readCache(path) : null;
-    if (cached === null) throw e;
+    if (!e.offline || cached === null) throw e;
     offline.setOnline(false);
     return cached;
   }
@@ -69,24 +86,21 @@ export const getNatures = () => request('/catalogs/natures');
 export const createLockeType = (data) =>
   request('/catalogs/locke-types', json('POST', data));
 
-// Lockes
-export const getLockes = () => request('/lockes');
-export const getLocke = (id) => request(`/lockes/${id}`);
-export const createLocke = (data) => request('/lockes', json('POST', data));
-export const updateLocke = (id, data) => request(`/lockes/${id}`, json('PUT', data));
+// Lockes (con lo creado / cambiado sin conexión encima)
+export const getLockes = () => request('/lockes').then((l) => offline.overlayLockes(l));
+export const getLocke = (id) =>
+  (offline.isTemp(id) ? Promise.resolve(null) : request(`/lockes/${id}`))
+    .then((l) => offline.overlayLocke(l, id));
 export const deleteLocke = (id) => request(`/lockes/${id}`, { method: 'DELETE' });
 export const getLockesFull = (typeId) =>
-  request(`/lockes/full${typeId ? `?type_id=${typeId}` : ''}`);
+  request(`/lockes/full${typeId ? `?type_id=${typeId}` : ''}`)
+    .then((l) => offline.overlayLockes(l, { typeId }));
 
-// Campeones
-export const addChampion = (lockeId, data) =>
-  request(`/lockes/${lockeId}/champions`, json('POST', data));
-export const updateChampion = (lockeId, id, data) =>
-  request(`/lockes/${lockeId}/champions/${id}`, json('PUT', data));
-export const deleteChampion = (lockeId, id) =>
-  request(`/lockes/${lockeId}/champions/${id}`, { method: 'DELETE' });
 // Combates al mejor de 3 (Duallocke)
-export const getBattles = (lockeId) => request(`/lockes/${lockeId}/battles`);
+export const getBattles = (lockeId) =>
+  (offline.isTemp(lockeId)
+    ? Promise.reject(offline.offlineError('Los combates se registran cuando el locke nuevo ya se haya subido (con internet).'))
+    : request(`/lockes/${lockeId}/battles`));
 export const addBattle = (lockeId, data) =>
   request(`/lockes/${lockeId}/battles`, json('POST', data));
 export const updateBattle = (lockeId, id, data) =>
@@ -96,14 +110,17 @@ export const deleteBattle = (lockeId, id) =>
 
 // Bitácoras de puntuación
 export const getScoreLogs = () => request('/scores/logs').then(offline.overlayLogs);
-export const getScoreLog = (id) => request(`/scores/logs/${id}`).then(offline.overlayLog);
-export const createScoreLog = (data) => request('/scores/logs', json('POST', data));
+export const getScoreLog = (id) =>
+  (offline.isTemp(id) ? Promise.resolve(offline.getBaseLog(id)) : request(`/scores/logs/${id}`))
+    .then(offline.overlayLog);
 export const deleteScoreLog = (id) => request(`/scores/logs/${id}`, { method: 'DELETE' });
 
 // Al sincronizar, completa con PokéAPI lo que se registró sin internet (imagen y tipos)
-async function completeInfo(data) {
+async function completeInfo(data, queued = false) {
   const { _fill, ...d } = data;
-  if (!_fill && d.image_url && d.type1_id) return d;
+  // (la habilidad vacía solo se completa en lo registrado sin conexión)
+  const needAbility = queued && 'ability' in d && !d.ability;
+  if (!_fill && d.image_url && d.type1_id && !needAbility) return d;
   let info;
   try {
     info = await fetchPokemonInfo(d.species, { gender: d.gender });
@@ -114,8 +131,12 @@ async function completeInfo(data) {
   const types = offline.readCache('/catalogs/pokemon-types') || [];
   const typeId = (name) => types.find((t) => t.name.toLowerCase() === name)?.id || null;
   const image = (d.shiny ? info.shinyImage : info.image) || null;
+  // Campeón registrado sin internet: también su habilidad
+  const ability = needAbility
+    ? { ability: info.ability || '', ability_description: d.ability_description || info.description || '' } : {};
   return {
     ...d,
+    ...ability,
     species: _fill ? prettyName(d.species.trim().toLowerCase().replace(/\s+/g, '-')) : d.species,
     image_url: _fill || !d.image_url ? image || d.image_url : d.image_url,
     type1_id: _fill || !d.type1_id ? typeId(info.types[0]) : d.type1_id,
@@ -125,20 +146,49 @@ async function completeInfo(data) {
 
 // Requests reales de cada cambio (también los usa la sincronización)
 const SEND = {
-  add: (op) => completeInfo(op.data).then((d) =>
+  add: (op, queued) => completeInfo(op.data, queued).then((d) =>
     request(`/scores/logs/${op.logId}/pokemon`, json('POST', d))),
-  update: (op) => completeInfo(op.data).then((d) =>
+  update: (op, queued) => completeInfo(op.data, queued).then((d) =>
     request(`/scores/pokemon/${op.pid}`, json('PUT', d))),
-  evolve: (op) => completeInfo(op.data).then((d) =>
+  evolve: (op, queued) => completeInfo(op.data, queued).then((d) =>
     request(`/scores/pokemon/${op.pid}/evolve`, json('PATCH', d))),
   stat: (op) => request(`/scores/pokemon/${op.pid}/stat`, json('PATCH', op.data)),
   dead: (op) => request(`/scores/pokemon/${op.pid}/dead`, json('PATCH', op.data)),
   delete: (op) => request(`/scores/pokemon/${op.pid}`, { method: 'DELETE' }),
+  'log-create': (op) => request('/scores/logs', json('POST', { ...op.data, locke_id: op.lockeId })),
+  'locke-create': (op) => request('/lockes', json('POST', op.data)),
+  'locke-update': (op) => request(`/lockes/${op.lockeId}`, json('PUT', op.data)),
+  'locke-status': (op) => request(`/lockes/${op.lockeId}/status`, json('PATCH', op.data)),
+  'champ-add': (op, queued) => completeInfo(op.data, queued).then((d) =>
+    request(`/lockes/${op.lockeId}/champions`, json('POST', d))),
+  'champ-update': (op, queued) => completeInfo(op.data, queued).then((d) =>
+    request(`/lockes/${op.lockeId}/champions/${op.champId}`, json('PUT', d))),
+  'champ-delete': (op) =>
+    request(`/lockes/${op.lockeId}/champions/${op.champId}`, { method: 'DELETE' }),
 };
-offline.setSender((op) => SEND[op.kind](op));
+// Si un intento anterior pudo llegar al servidor (se cortó la respuesta), antes de crear de nuevo
+// se busca si ya existe, para no duplicar lockes, bitácoras, campeones ni Pokémon
+const low = (t) => (t || '').trim().toLowerCase();
+const ALREADY = {
+  'locke-create': async (op) => (await send('/lockes')).find((l) =>
+    l.name === op.data.name && low(l.trainer) === low(op.data.trainer) && (l.game || '') === (op.data.game || '')),
+  'log-create': async (op) => (await send('/scores/logs')).find((l) =>
+    l.locke_id === op.lockeId && low(l.trainer) === low(op.trainer)),
+  'champ-add': async (op) => (await send(`/lockes/${op.lockeId}`)).champions?.find((c) =>
+    low(c.nickname) === low(op.data.nickname) && low(c.species) === low(op.data.species)),
+  add: async (op) => (await send(`/scores/logs/${op.logId}`)).pokemon?.find((p) =>
+    low(p.nickname) === low(op.data.nickname) && low(p.species) === low(op.data.species)),
+};
+offline.setSender(async (op) => {
+  if (op.tried && ALREADY[op.kind]) {
+    const found = await ALREADY[op.kind](op);
+    if (found) return found;
+  }
+  return SEND[op.kind](op, true);
+});
 
-// Cambios a los Pokémon de una bitácora: funcionan sin conexión (se guardan en cola)
-const change = (op) => offline.write(op, (pid) => SEND[op.kind]({ ...op, pid }));
+// Cambios que funcionan sin conexión (se guardan en cola y se suben al volver el internet)
+const change = (op) => offline.write(op, (o) => SEND[o.kind](o));
 export const addScorePokemon = (logId, data) => change({ kind: 'add', logId, data });
 export const updateScorePokemon = (id, data) => change({ kind: 'update', pid: id, data });
 export const changeScoreStat = (id, field, delta) =>
@@ -147,6 +197,28 @@ export const setScoreDead = (id, is_dead, death_cause = null) =>
   change({ kind: 'dead', pid: id, data: { is_dead, death_cause: is_dead ? death_cause : null } });
 export const evolveScorePokemon = (id, data) => change({ kind: 'evolve', pid: id, data });
 export const deleteScorePokemon = (id) => change({ kind: 'delete', pid: id });
+export const createScoreLog = (data) => change({ kind: 'log-create', data });
+export const createLocke = (data) => change({ kind: 'locke-create', data });
+export const updateLocke = (id, data) => change({ kind: 'locke-update', lockeId: id, data });
+export const setLockeStatus = (id, status) =>
+  change({ kind: 'locke-status', lockeId: id, data: { status } });
+export const addChampion = (lockeId, data) => change({ kind: 'champ-add', lockeId, data });
+export const updateChampion = (lockeId, id, data) =>
+  change({ kind: 'champ-update', lockeId, champId: id, data });
+export const deleteChampion = (lockeId, id) => change({ kind: 'champ-delete', lockeId, champId: id });
+
+// Al abrir la app con conexión: guarda en el dispositivo lo necesario para usarla sin internet
+// (y de paso despierta al servidor). Va por detrás; los errores no importan.
+export async function warmCache() {
+  const quiet = (p) => p.catch(() => null);
+  await Promise.all([
+    getLockeTypes(), getPokemonTypes(), getNatures(), getSeries(), getLockesFull(), getLockes(),
+  ].map(quiet));
+  const logs = await quiet(getScoreLogs());
+  for (const l of (logs || []).filter((x) => x.locke_status === 'en_curso' && !offline.isTemp(x.id)))
+    await quiet(getScoreLog(l.id));
+  await quiet(getLegends());
+}
 
 export const getLegends = () => request('/legends');
 export const getLegendSources = () => request('/legends/sources');
@@ -159,8 +231,6 @@ export const setLegendImage = (data) => request('/legends/image', json('PUT', da
 // Las imágenes subidas vienen como '/api/legend-images/...': se piden al servidor de la API
 export const imageSrc = (url) =>
   url && url.startsWith('/') ? `${API.replace(/\/api\/?$/, '')}${url}` : url;
-export const setLockeStatus = (id, status) =>
-  request(`/lockes/${id}/status`, json('PATCH', { status }));
 // Series (vidas compartidas)
 // Estadísticas (todo lo registrado, en filas compactas)
 export const getStats = () => request('/stats');

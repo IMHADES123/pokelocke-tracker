@@ -3,7 +3,7 @@ import { getStatus, onStatus, syncNow, retryOp, discardOp } from '../offline';
 
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
-// Aviso de conexión y de cambios de bitácora pendientes de subir
+// Aviso de conexión y de cambios pendientes de subir
 export default function OfflineBar() {
   const [st, setSt] = useState(getStatus);
   const [open, setOpen] = useState(false);
@@ -18,7 +18,8 @@ export default function OfflineBar() {
     if (species?.trim()) retryOp(op.qid, { species: species.trim(), _fill: true });
   };
   const discard = (op) => {
-    const extra = op.kind === 'add' ? ' (y lo que le hayas registrado después)' : '';
+    const extra = ['add', 'locke-create', 'log-create', 'champ-add'].includes(op.kind)
+      ? ' (y lo que le hayas registrado después)' : '';
     if (window.confirm(`¿Descartar "${op.desc}"${extra}? No se va a guardar.`)) discardOp(op.qid);
   };
 
@@ -26,13 +27,15 @@ export default function OfflineBar() {
     <div className={`offline-bar ${online ? '' : 'is-offline'}`} role="status">
       <div className="offline-row">
         <span>
-          {!online && '📴 Sin conexión. Ves lo último guardado; lo que registres en tus bitácoras se sube solo al volver el internet.'}
+          {!online && '📴 Sin conexión: ves lo último guardado y lo que registres se sube solo al volver el internet.'}
           {online && syncing && '🔄 Subiendo lo que registraste sin conexión...'}
-          {online && !syncing && pending > 0 && `⏳ ${plural(pending, 'cambio pendiente', 'cambios pendientes')} de subir.`}
+          {online && !syncing && pending > 0 && (failed.length
+            ? `⏳ ${plural(pending, 'cambio espera', 'cambios esperan')} a que corrijas o descartes el que falló.`
+            : `⏳ ${plural(pending, 'cambio pendiente', 'cambios pendientes')} de subir.`)}
           {!online && pending > 0 && ` (${plural(pending, 'cambio pendiente', 'cambios pendientes')})`}
         </span>
         <span className="offline-actions">
-          {pending > 0 && !syncing && (
+          {online && pending > 0 && !syncing && !failed.length && (
             <button className="btn-ghost" onClick={syncNow}>Reintentar ahora</button>
           )}
           {failed.length > 0 && (
@@ -52,7 +55,7 @@ export default function OfflineBar() {
                 <p className="muted">{op.error}</p>
               </div>
               <div className="offline-actions">
-                {['add', 'update', 'evolve'].includes(op.kind) && (
+                {['add', 'update', 'evolve', 'champ-add', 'champ-update'].includes(op.kind) && (
                   <button className="btn-ghost" onClick={() => fix(op)}>Corregir especie</button>
                 )}
                 <button className="btn-ghost" onClick={() => retryOp(op.qid)}>Reintentar</button>
