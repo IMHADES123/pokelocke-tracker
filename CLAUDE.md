@@ -18,7 +18,7 @@ backend/   Node + Express 5 + pg (CommonJS). Entrada: src/app.js
   scripts/backfillLines.js Rellena evo_line de registros viejos
 frontend/  React 19 + Vite 8 + React Router 7 (ESM). Lint: oxlint. Despliegue: Vercel (vercel.json)
   src/api.js              Cliente fetch; manda `Authorization: Bearer <token>` (sesión en localStorage)
-  src/offline.js          Modo sin conexión: caché de GET en localStorage y cola de cambios de bitácora
+  src/offline.js          Modo sin conexión: caché de GET en localStorage y cola de cambios (bitácoras, lockes, Hall)
   src/components/OfflineBar.jsx  Aviso sin conexión / pendientes / cambios que fallaron al subir
   src/session.js          Sesión: getSession, myName, isMine(...nombres), logout
   src/components/OwnerFilter.jsx  Filtro "Mío / <el otro> / Todos" + useTrainers() + passes()
@@ -298,12 +298,22 @@ y para eso necesita la `ACCESS_KEY` del servidor (si está definida). Un 401 en 
 
 - `vite-plugin-pwa` (vite.config.js): app instalable; el service worker guarda la app, las imágenes y las
   consultas a PokéAPI. Los datos de la API **no** pasan por el service worker: `api.js` guarda cada GET en
-  localStorage (`pl_cache:<ruta>`) y sin conexión devuelve lo último guardado.
-- Sin conexión solo se escriben **bitácoras** (añadir/editar Pokémon, stats, muertes, evolucionar, borrar):
-  van a la cola `pl_queue` (por entrenador) y se suben en orden al volver el internet; los Pokémon nuevos
-  llevan id temporal `tmp-…` (mapa en `pl_idmap`). Al subir, `completeInfo` completa imagen y tipos con PokéAPI
-  (`_fill`); al terminar se emite `pokelocke:synced` y las páginas recargan con `useOnSync` (Leyendas, vidas…).
-- Errores 4xx al subir quedan en la barra para corregir especie / reintentar / descartar. Sin migraciones de BD.
+  localStorage (`pl_cache:<ruta>`).
+- **Lecturas rápidas** (`request` en api.js): si hay copia se devuelve al instante y se revisa el servidor por detrás
+  (cada ruta como mucho cada 10 s); si cambió, `announceFresh()` emite `pokelocke:synced` y las páginas recargan con
+  `useOnSync`. Así no se espera a que despierte Render. Excepciones: `/auth/*` y los 15 s después de guardar algo
+  (`markWrite`) van primero al servidor. Sin copia se espera al servidor; sin conexión queda la copia.
+- `warmCache()` (App.jsx, al entrar con sesión) guarda catálogos, lockes, series, bitácoras en curso y leyendas, para que
+  Administrar y Bitácoras funcionen sin conexión aunque no se hayan abierto antes.
+- Escrituras sin conexión van a la cola `pl_queue` (por entrenador) y se suben **en orden estricto** al volver el internet
+  (si una falla, las siguientes esperan a que se corrija o descarte): Pokémon de bitácora (add/update/stat/dead/evolve/delete),
+  `log-create`, `locke-create`, `locke-update`, `locke-status`, `champ-add`, `champ-update`, `champ-delete`. Lo nuevo lleva
+  id temporal `tmp-…` (campos `lockeId`/`logId`/`pid`/`champId`, mapa en `pl_idmap`) y se remapea al subir.
+  `overlayLockes` / `overlayLogs` / `overlayLog` muestran lo pendiente encima de la copia. Crear una serie nueva sí necesita internet.
+- Al subir, `completeInfo` completa imagen y tipos (y la habilidad de un campeón) con PokéAPI. Si un intento pudo llegar al
+  servidor (`tried`), antes de crear de nuevo se busca si ya existe (`ALREADY` en api.js) para no duplicar.
+- Errores 4xx al subir quedan en la barra (`OfflineBar`) para corregir especie / reintentar / descartar (descartar algo nuevo
+  descarta lo que dependía de ello). Sin migraciones de BD.
 
 ## Estadísticas (/estadisticas)
 

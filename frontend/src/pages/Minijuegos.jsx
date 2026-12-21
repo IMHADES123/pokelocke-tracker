@@ -1,5 +1,6 @@
 // Minijuegos: retos diarios (iguales para los dos) y juegos infinitos con récord, con marcador entre entrenadores.
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import useOnSync from '../useOnSync';
 import { useSearchParams } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import TrainerAvatar from '../components/TrainerAvatar';
@@ -122,6 +123,8 @@ export default function Minijuegos() {
   const load = useCallback(() => getMinigames()
     .then((d) => { setData(d); setError(''); })
     .catch((e) => setError(e.message)), []);
+
+  useOnSync(load);
 
   // Sube lo que quedó pendiente (se jugó sin internet) y luego carga
   useEffect(() => {

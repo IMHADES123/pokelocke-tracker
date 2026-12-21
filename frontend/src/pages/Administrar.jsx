@@ -62,16 +62,14 @@ export default function Administrar() {
 
   useOnSync(() => { loadLockes(); loadSeries(); });
 
+  // Cada lista por separado: si una no está guardada sin conexión, las demás sí se muestran
   useEffect(() => {
-    Promise.all([
-      api.getLockeTypes(), api.getPokemonTypes(), api.getNatures(),
-      api.getLockesFull(), api.getSeries(),
-    ])
-      .then(([lt, pt, n, l, s]) => {
-        setLockeTypes(lt); setPokemonTypes(pt); setNatures(n); setLockes(l); setSeries(s);
-      })
-      .catch(fail);
-  }, []);
+    api.getLockeTypes().then(setLockeTypes).catch(fail);
+    api.getPokemonTypes().then(setPokemonTypes).catch(fail);
+    api.getNatures().then(setNatures).catch(fail);
+    loadLockes();
+    loadSeries();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Desplegar / comprimir un locke
   const toggle = (id) => setOpenId(openId === id ? null : id);

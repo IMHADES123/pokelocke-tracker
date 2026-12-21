@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import useOnSync from '../useOnSync';
 import * as api from '../api';
 import Modal from './Modal';
 import { useConfirm } from './ConfirmDialog';
@@ -170,6 +171,7 @@ export default function DuelBattles({ lockeId }) {
     api.getBattles(lockeId).then((d) => { setData(d); setError(''); }).catch((e) => setError(e.message));
 
   useEffect(() => { load(); }, [lockeId]); // eslint-disable-line react-hooks/exhaustive-deps
+  useOnSync(load);
 
   if (!data) return error ? <p className="error" style={{ padding: 0 }}>⚠ {error}</p> : null;
 

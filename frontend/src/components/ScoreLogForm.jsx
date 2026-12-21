@@ -47,7 +47,8 @@ export default function ScoreLogForm({ lockes, logs = [], me, onSave, onCancel }
 
   const submit = (e) => {
     e.preventDefault();
-    onSave({ locke_id: Number(current.id), trainer, name });
+    // (un locke creado sin conexión tiene id temporal en texto: no se convierte a número)
+    onSave({ locke_id: current.id, trainer, name });
   };
 
   return (
