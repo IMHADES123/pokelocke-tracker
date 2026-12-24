@@ -314,8 +314,9 @@ y para eso necesita la `ACCESS_KEY` del servidor (si está definida). Un 401 en 
   servidor (`tried`), antes de crear de nuevo se busca si ya existe (`ALREADY` en api.js) para no duplicar.
 - **Autocompletar sin internet** (`pokeapi.js`): si PokéAPI no responde, `fetchPokemonInfo` usa el índice de la Guía (tipos,
   habilidad, arte oficial; sin formas, `offline: true`) y `fetchEvolutions` sus evoluciones. Los formularios cargan solos igual.
-- **Imágenes sin internet**: los sprites chicos de los 1,025 Pokémon vienen en `public/sprites/<id>.png` (~1 MB, precache;
-  `scripts/download-sprites.mjs`). `src/imageFallback.js` cambia cualquier `<img>` de PokéAPI que falle a ese sprite.
+- **Imágenes sin internet**: los sprites chicos de los 1,025 Pokémon vienen en `public/sprites/<id>.png`, los de hembra en
+  `public/sprites/female/<id>.png` y las variedades hembra por su id (~1.1 MB, precache; `scripts/download-sprites.mjs`).
+  `src/imageFallback.js` cambia cualquier `<img>` de PokéAPI que falle a ese sprite (hembra si la URL era de hembra).
   `warmImages()` (api.js, 1 vez al día) guarda el arte de sus Pokémon (bitácoras en curso, Hall, leyendas).
 - Errores 4xx al subir quedan en la barra (`OfflineBar`) para corregir especie / reintentar / descartar (descartar algo nuevo
   descarta lo que dependía de ello). Sin migraciones de BD.
