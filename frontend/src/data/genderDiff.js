@@ -15,14 +15,14 @@ export const GENDER_DIFF = new Set([
   902, 916,
 ]);
 const ART_FORM = new Set([592, 593, 668]); // official-artwork/<id>-female.png
-const ART_VARIETY = { 678: 10025, 876: 10186, 902: 10248, 916: 10254 }; // variedad -female
+export const FEMALE_VARIETY = { 678: 10025, 876: 10186, 902: 10248, 916: 10254 }; // variedad -female
 
 // Imagen de la hembra de una especie, o null si se ve igual que el macho
 export function femaleArtwork(id, shiny = false) {
   id = Number(id);
-  if (!GENDER_DIFF.has(id) && !ART_VARIETY[id]) return null;
+  if (!GENDER_DIFF.has(id) && !FEMALE_VARIETY[id]) return null;
   const s = shiny ? 'shiny/' : '';
   if (ART_FORM.has(id)) return `${BASE}/official-artwork/${s}${id}-female.png`;
-  if (ART_VARIETY[id]) return `${BASE}/official-artwork/${s}${ART_VARIETY[id]}.png`;
+  if (FEMALE_VARIETY[id]) return `${BASE}/official-artwork/${s}${FEMALE_VARIETY[id]}.png`;
   return `${BASE}/home/${s}female/${id}.png`;
 }
