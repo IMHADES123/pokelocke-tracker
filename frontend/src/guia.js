@@ -25,7 +25,7 @@ export function loadGuia() {
       ],
     };
     return cache;
-  });
+  }).catch((e) => { loading = null; throw e; }); // si falló (sin internet y sin guardar), se reintenta luego
   return loading;
 }
 

@@ -6,10 +6,15 @@ const norm = (s) => s.trim().toLowerCase().replace(/[.'’:]/g, '').replace(/\s+
 
 // Las consultas se recuerdan mientras la página está abierta (cambiar género, shiny o forma
 // no vuelve a pedir lo mismo). Sin internet fetch lanza TypeError, que los formularios detectan.
+// Con internet muy lento o caído a medias PokéAPI puede no contestar nunca: a los 8 s se da por
+// "sin conexión" (TypeError) y se usan los datos de la app.
+const TIMEOUT = 8000;
 const memo = new Map();
 function getJson(url) {
   if (!memo.has(url)) {
-    memo.set(url, fetch(url).then((r) => {
+    const req = fetch(url, { signal: AbortSignal.timeout(TIMEOUT) })
+      .catch(() => { throw new TypeError('Sin conexión con PokéAPI'); });
+    memo.set(url, req.then((r) => {
       if (!r.ok) throw Object.assign(new Error(`PokéAPI ${r.status}`), { status: r.status });
       return r.json();
     }));
