@@ -31,7 +31,7 @@ frontend/  React 19 + Vite 8 + React Router 7 (ESM). Lint: oxlint. Despliegue: V
   src/components/Charts.jsx  Gráficas sin librerías (CSS/SVG): Tile, StackedBar, BarList, Donut, Legend
   src/data/typeChart.js   Tabla de efectividad de tipos (estática, Gen 6+), usada por /tipos y /guia
   src/data/guia.json      Índice de la Guía Pokémon (generado con scripts/build-guide-data.mjs desde los CSV de PokéAPI)
-  src/guia.js             Guía: carga el índice, búsqueda en inglés/español/latino, movimientos por juego (PokéAPI)
+  src/guia.js             Guía: carga el índice, búsqueda en inglés/español/latino, movimientos por juego (public/data, sin internet)
   src/components/*.jsx    Formularios (FormParts.jsx), tarjetas, modal (Modal.css), navbar
   src/components/ConfirmDialog.jsx  Ventana de confirmación propia (useConfirm → ask({...}) devuelve promesa); reemplaza window.confirm
   src/components/FateScene.jsx  Escenas a pantalla completa: Giratina se lleva al que muere, Ho-Oh revive
@@ -312,6 +312,11 @@ y para eso necesita la `ACCESS_KEY` del servidor (si está definida). Un 401 en 
   `overlayLockes` / `overlayLogs` / `overlayLog` muestran lo pendiente encima de la copia. Crear una serie nueva sí necesita internet.
 - Al subir, `completeInfo` completa imagen y tipos (y la habilidad de un campeón) con PokéAPI. Si un intento pudo llegar al
   servidor (`tried`), antes de crear de nuevo se busca si ya existe (`ALREADY` en api.js) para no duplicar.
+- **Autocompletar sin internet** (`pokeapi.js`): si PokéAPI no responde, `fetchPokemonInfo` usa el índice de la Guía (tipos,
+  habilidad, arte oficial; sin formas, `offline: true`) y `fetchEvolutions` sus evoluciones. Los formularios cargan solos igual.
+- **Imágenes sin internet**: los sprites chicos de los 1,025 Pokémon vienen en `public/sprites/<id>.png` (~1 MB, precache;
+  `scripts/download-sprites.mjs`). `src/imageFallback.js` cambia cualquier `<img>` de PokéAPI que falle a ese sprite.
+  `warmImages()` (api.js, 1 vez al día) guarda el arte de sus Pokémon (bitácoras en curso, Hall, leyendas).
 - Errores 4xx al subir quedan en la barra (`OfflineBar`) para corregir especie / reintentar / descartar (descartar algo nuevo
   descarta lo que dependía de ello). Sin migraciones de BD.
 
@@ -342,9 +347,9 @@ y para eso necesita la `ACCESS_KEY` del servidor (si está definida). Un 401 en 
   debilidades (ajustadas si se elige otra habilidad, Randomlocke) y movimientos por juego (default Platino,
   recuerda el último en `pl_guia_juego`).
 - Lo estático va en `src/data/guia.json` (regenerar: `cd frontend && node scripts/build-guide-data.mjs`);
-  solo los movimientos de cada Pokémon y quién aprende un movimiento se piden a PokéAPI.
-- Solo con internet: sin conexión se oculta la sección (`online: true` en sections.js) y el botón
-  "Consultar info" (`components/GuideLink.jsx`) de la bitácora y el Hall de la Fama.
+  los movimientos por juego van en `public/data/learnsets/<n>.json` (100 Pokémon por archivo) y quién aprende cada
+  movimiento en `public/data/learners.json` (regenerar: `node scripts/build-learnsets.mjs`). El service worker los guarda.
+- Funciona **sin internet** (solo el grito necesita conexión), y también el botón "Consultar info" (`components/GuideLink.jsx`).
 - Diseño (`pages/Guia.jsx` + `components/GuiaHome.jsx`, `GuiaCompare.jsx`, `GuiaParts.jsx`; datos y utilidades en `src/guiaUi.js`):
   - Portada: panel rojo tipo Pokédex con el buscador, recientes (`pl_guia_recientes`) y favoritos (`pl_guia_favoritos`,
     en este dispositivo), Pokémon del día (`pokemonOfDay`, igual para todos ese día), "Tu equipo en curso" (vivos de tus

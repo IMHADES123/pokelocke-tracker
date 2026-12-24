@@ -1,4 +1,5 @@
 import { femaleArtwork } from './data/genderDiff';
+import { loadGuia, findExact, artwork } from './guia';
 
 const API = 'https://pokeapi.co/api/v2';
 const norm = (s) => s.trim().toLowerCase().replace(/[.'’:]/g, '').replace(/\s+/g, '-');
@@ -65,7 +66,7 @@ const art = (spr, shiny) => {
 
 // Imagen (normal y shiny), tipos y habilidad según género y forma.
 // Devuelve también las formas para elegir (forms) y la elegida (form).
-export async function fetchPokemonInfo(species, { gender, form } = {}) {
+async function remoteInfo(species, { gender, form } = {}) {
   const r = await resolve(species);
   const sp = await getJson(r.poke.species.url);
   const forms = await formOptions(sp);
@@ -111,12 +112,58 @@ export async function fetchPokemonInfo(species, { gender, form } = {}) {
   };
 }
 
+// Sin internet (o si PokéAPI no responde) se usan los datos que vienen con la app (src/data/guia.json):
+// tipos, habilidad e imagen de la forma normal. Las formas regionales / alternas sí necesitan internet.
+async function localPokemon(species) {
+  const g = await loadGuia();
+  const p = findExact(g, 'p', species) || g.pokemonByKey[norm(species)];
+  if (!p) throw new Error('No encontré ese Pokémon. Escríbelo en inglés (ej: Salamence).');
+  return { g, p };
+}
+
+async function localInfo(species, { gender } = {}) {
+  const { g, p } = await localPokemon(species);
+  const female = gender === 'F';
+  const image = (female && femaleArtwork(p.id)) || artwork(p.id, false);
+  const shinyImage = (female && femaleArtwork(p.id, true)) || artwork(p.id, true);
+  const first = p.h.find((x) => x > 0) ?? Math.abs(p.h[0] ?? 0);
+  const ab = g.abilityById[first];
+  return {
+    image, shinyImage,
+    types: p.t.map((t) => t.toLowerCase()),
+    ability: ab?.en || '', description: ab?.d || '',
+    forms: [], form: '', species: null, formImages: {},
+    offline: true,
+  };
+}
+
+// Imagen (normal y shiny), tipos y habilidad: de PokéAPI, o de los datos de la app si no hay internet
+export async function fetchPokemonInfo(species, opts = {}) {
+  try {
+    return await remoteInfo(species, opts);
+  } catch (e) {
+    if (!(e instanceof TypeError)) throw e;
+    return localInfo(species, opts);
+  }
+}
+
 // Forma de un Pokémon ya guardado, según su imagen (para preseleccionarla al editar)
 export const formFromImage = (info, url) =>
   Object.entries(info.formImages || {}).find(([, imgs]) => url && imgs.includes(url))?.[0] || null;
 
 // Evoluciones directas de una especie (sin megas ni formas alternas)
 export async function fetchEvolutions(species) {
+  try {
+    return await remoteEvolutions(species);
+  } catch (e) {
+    if (!(e instanceof TypeError)) throw e;
+    // Sin internet: las que evolucionan de esta especie según los datos de la app
+    const { g, p } = await localPokemon(species);
+    return g.pokemon.filter((x) => x.f === p.id).map((x) => x.k);
+  }
+}
+
+async function remoteEvolutions(species) {
   const spData = await tryJson(`${API}/pokemon-species/${norm(species)}`);
   if (!spData) throw new Error('No encontré esa especie en PokéAPI.');
 

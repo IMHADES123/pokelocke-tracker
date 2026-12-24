@@ -1,10 +1,8 @@
 import { Link } from 'react-router-dom';
-import useOnline from '../useOnline';
 
-// Botón "Consultar info": abre la Guía Pokémon con la especie (y la habilidad, si se sabe). Solo con internet.
+// Botón "Consultar info": abre la Guía Pokémon con la especie (y la habilidad, si se sabe). Funciona sin internet.
 export default function GuideLink({ species, ability }) {
-  const online = useOnline();
-  if (!online || !species) return null;
+  if (!species) return null;
   const q = new URLSearchParams({ p: species });
   if (ability) q.set('hab', ability);
   return (

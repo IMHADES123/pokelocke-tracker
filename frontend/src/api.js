@@ -218,6 +218,26 @@ export async function warmCache() {
   for (const l of (logs || []).filter((x) => x.locke_status === 'en_curso' && !offline.isTemp(x.id)))
     await quiet(getScoreLog(l.id));
   await quiet(getLegends());
+  warmImages();
+}
+
+// Guarda (una vez al día) el arte oficial de los Pokémon de ustedes: bitácoras en curso, Hall de la Fama
+// y leyendas. El service worker lo guarda en caché; el resto se ve como sprite chico sin internet.
+async function warmImages() {
+  const KEY = 'pl_img_warm';
+  if (!navigator.onLine || Date.now() - Number(localStorage.getItem(KEY) || 0) < 864e5) return;
+  const urls = new Set();
+  const add = (u) => { if (u && /^https?:/.test(u)) urls.add(u); };
+  for (const l of offline.readCache('/lockes/full') || []) (l.champions || []).forEach((c) => add(c.image_url));
+  for (const l of (offline.readCache('/scores/logs') || []).filter((x) => x.locke_status === 'en_curso'))
+    (offline.readCache(`/scores/logs/${l.id}`)?.pokemon || []).forEach((p) => add(p.image_url));
+  for (const l of offline.readCache('/legends') || []) { add(l.custom_image); add(l.image_url); }
+  const list = [...urls].slice(0, 400);
+  const worker = async () => {
+    for (let u = list.shift(); u; u = list.shift()) await fetch(u, { mode: 'no-cors' }).catch(() => null);
+  };
+  await Promise.all([1, 2, 3, 4].map(worker));
+  localStorage.setItem(KEY, String(Date.now()));
 }
 
 export const getLegends = () => request('/legends');

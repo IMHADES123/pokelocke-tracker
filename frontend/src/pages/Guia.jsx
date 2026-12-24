@@ -6,7 +6,6 @@ import {
   loadGuia, findExact, artwork, sprite, fetchLearnset, fetchLearners, ABILITY_DEFENSE,
 } from '../guia';
 import { femaleArtwork } from '../data/genderDiff';
-import useOnline from '../useOnline';
 import GuiaHome from '../components/GuiaHome';
 import GuiaCompare from '../components/GuiaCompare';
 import { SearchBox, Pill, OtherNames } from '../components/GuiaParts';
@@ -331,7 +330,8 @@ function CryButton({ id }) {
     a.onended = () => setState('idle');
     a.play().then(() => setState('play')).catch(() => setState('error'));
   };
-  const label = state === 'play' ? '🔊 ¡Sonando!' : state === 'error' ? '🔇 No se pudo oír' : '🔈 Escuchar grito';
+  const label = state === 'play' ? '🔊 ¡Sonando!'
+    : state === 'error' ? (navigator.onLine ? '🔇 No se pudo oír' : '🔇 El grito necesita internet') : '🔈 Escuchar grito';
   return <button className="gx-btn white" onClick={play}>{label}</button>;
 }
 
@@ -551,7 +551,6 @@ function AbilityView({ g, ability, onOpen }) {
 }
 
 export default function Guia() {
-  const online = useOnline();
   const [g, setG] = useState(null);
   const [params, setParams] = useSearchParams();
   const [game, setGameState] = useState(() => localStorage.getItem(GAME_KEY) || 'platinum');
@@ -588,9 +587,7 @@ export default function Guia() {
     <>
       <Navbar />
       <main className="content gd-page">
-        {!online ? (
-          <p className="empty">La guía necesita internet. Sin conexión puedes usar tus bitácoras y la tabla de tipos.</p>
-        ) : !g ? (
+        {!g ? (
           <p className="muted">Cargando guía…</p>
         ) : (
           <>
