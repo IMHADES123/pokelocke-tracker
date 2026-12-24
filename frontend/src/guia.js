@@ -1,6 +1,7 @@
 // Datos de la Guía Pokémon. El índice (nombres en inglés, español y latino, estadísticas, habilidades,
 // evoluciones, movimientos y MT por juego) es estático: src/data/guia.json (scripts/build-guide-data.mjs).
-// Solo los movimientos que aprende cada Pokémon y quién aprende un movimiento se consultan a PokéAPI.
+// Qué movimientos aprende cada Pokémon y quién aprende cada movimiento también vienen con la app
+// (public/data/learnsets/*.json y learners.json, scripts/build-learnsets.mjs): la Guía funciona sin internet.
 
 let cache = null;
 let loading = null;
@@ -74,54 +75,52 @@ export const artwork = (id, shiny) =>
 export const sprite = (id) =>
   `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${id}.png`;
 
-const API = 'https://pokeapi.co/api/v2';
+// Archivos estáticos de la app (el service worker los guarda para usarlos sin internet)
 const memo = new Map();
-async function getJson(url) {
-  if (!memo.has(url)) {
-    memo.set(url, fetch(url).then((r) => {
-      if (!r.ok) throw new Error('PokéAPI no respondió. Intenta de nuevo en un momento.');
+function getData(file) {
+  if (!memo.has(file)) {
+    memo.set(file, fetch(`/data/${file}`).then((r) => {
+      if (!r.ok) throw new Error('No pude cargar los movimientos. Intenta de nuevo.');
       return r.json();
     }).catch((e) => {
-      memo.delete(url);
-      throw e instanceof TypeError ? new Error('Sin conexión con PokéAPI.') : e;
+      memo.delete(file);
+      throw e instanceof TypeError ? new Error('No pude cargar los movimientos (sin conexión y aún no guardados).') : e;
     }));
   }
-  return memo.get(url);
+  return memo.get(file);
 }
 
-const METHOD = { 'level-up': 'nivel', machine: 'mt', egg: 'huevo', tutor: 'tutor' };
+const CHUNK = 100; // Pokémon por archivo de learnsets (igual que en scripts/build-learnsets.mjs)
+const METHODS = ['nivel', 'mt', 'huevo', 'tutor'];
 
 // Movimientos que aprende un Pokémon, separados por juego:
 // { platinum: { nivel: [{ move, level }], mt: [...], huevo: [...], tutor: [...] }, ... }
 export async function fetchLearnset(g, pokemonId) {
-  const d = await getJson(`${API}/pokemon/${pokemonId}`);
+  const part = await getData(`learnsets/${Math.floor((pokemonId - 1) / CHUNK)}.json`);
   const out = {};
-  for (const m of d.moves) {
-    const move = g.moveByKey[m.move.name];
-    if (!move) continue;
-    for (const v of m.version_group_details) {
-      const method = METHOD[v.move_learn_method.name];
-      if (!method || !g.gameByKey[v.version_group.name]) continue;
-      const game = (out[v.version_group.name] ||= { nivel: [], mt: [], huevo: [], tutor: [] });
-      const list = game[method];
-      if (method === 'nivel') list.push({ move, level: v.level_learned_at });
-      else if (!list.some((x) => x.move === move)) list.push({ move });
-    }
+  for (const [game, lists] of Object.entries(part[pokemonId] || {})) {
+    if (!g.gameByKey[game]) continue;
+    const set = { nivel: [], mt: [], huevo: [], tutor: [] };
+    lists.forEach((list, i) => {
+      if (i === 0) {
+        for (let j = 0; j < list.length; j += 2) {
+          const move = g.moveById[list[j]];
+          if (move) set.nivel.push({ move, level: list[j + 1] });
+        }
+      } else {
+        for (const id of list) if (g.moveById[id]) set[METHODS[i]].push({ move: g.moveById[id] });
+      }
+    });
+    out[game] = set;
   }
   return out;
 }
 
 // Pokémon que aprenden un movimiento (en algún juego)
 export async function fetchLearners(g, moveKey) {
-  const d = await getJson(`${API}/move/${moveKey}`);
-  const seen = new Set();
-  const out = [];
-  for (const p of d.learned_by_pokemon) {
-    const id = Number(p.url.match(/\/(\d+)\/?$/)[1]);
-    const sp = g.pokemonById[id]; // formas alternas (id > 10000) se omiten
-    if (sp && !seen.has(sp.id)) { seen.add(sp.id); out.push(sp); }
-  }
-  return out.sort((a, b) => a.id - b.id);
+  const all = await getData('learners.json');
+  const move = g.moveByKey[moveKey];
+  return (all[move?.id] || []).map((id) => g.pokemonById[id]).filter(Boolean);
 }
 
 // Habilidades que cambian cómo le pegan los tipos (útil en Randomlocke)

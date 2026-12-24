@@ -2,14 +2,14 @@ import { useEffect, useState } from 'react';
 import { fetchPokemonInfo, formFromImage } from './pokeapi';
 
 // Formas del Pokémon (Gastrodon Mar Este/Oeste, regionales…) para los formularios de bitácora y
-// Hall de la Fama. load() consulta PokéAPI con el género y la forma elegidos.
+// Hall de la Fama. load() consulta PokéAPI con el género y la forma elegidos (sin internet: datos de la app, sin formas).
 export default function usePokeInfo(initial) {
   const [forms, setForms] = useState([]);
   const [form, setForm] = useState('');
 
   // Al editar: busca sus formas y preselecciona la que corresponde a su imagen
   useEffect(() => {
-    if (!initial?.species || !navigator.onLine) return;
+    if (!initial?.species) return;
     let alive = true;
     fetchPokemonInfo(initial.species, { gender: initial.gender })
       .then((info) => {

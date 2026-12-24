@@ -118,7 +118,7 @@ export default function ChampionForm({
   // Vista previa en vivo: al dejar de escribir la especie carga imagen, tipos y habilidad solos
   useEffect(() => {
     const sp = f.species.trim().toLowerCase();
-    if (sp.length < 3 || sp === lastSpecies.current || !navigator.onLine) return;
+    if (sp.length < 3 || sp === lastSpecies.current) return;
     const t = setTimeout(() => autofill(true), 700);
     return () => clearTimeout(t);
   }, [f.species]); // eslint-disable-line react-hooks/exhaustive-deps

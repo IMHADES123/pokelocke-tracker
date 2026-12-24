@@ -47,7 +47,7 @@ export default function ScorePokemonForm({ initial, pokemonTypes, onSave, onCanc
         type2_id: info.types[1] ? typeId(info.types[1]) : '',
       }));
       setFilled(infoKey({ ...f, species: info.species || f.species }));
-      setMsg('✔ Imagen y tipos cargados.');
+      setMsg(info.offline ? '✔ Imagen y tipos cargados (sin internet: forma normal).' : '✔ Imagen y tipos cargados.');
     } catch (e) {
       if (quiet) return setMsg('');
       setMsg(e instanceof TypeError
@@ -82,7 +82,7 @@ export default function ScorePokemonForm({ initial, pokemonTypes, onSave, onCanc
   // Vista previa en vivo: al dejar de escribir la especie carga imagen y tipos solo
   useEffect(() => {
     const sp = f.species.trim().toLowerCase();
-    if (sp.length < 3 || sp === lastSpecies.current || !navigator.onLine) return;
+    if (sp.length < 3 || sp === lastSpecies.current) return;
     const t = setTimeout(() => autofill(true), 700);
     return () => clearTimeout(t);
   }, [f.species]); // eslint-disable-line react-hooks/exhaustive-deps
